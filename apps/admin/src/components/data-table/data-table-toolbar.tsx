@@ -110,12 +110,15 @@ export function DataTableFilter<V extends string>({
   options,
   onChange,
   allLabel = "All",
+  unmatchedLabel,
 }: {
   label: string;
   value: V | undefined;
   options: readonly FilterOption<V>[];
   onChange: (value: V | undefined) => void;
   allLabel?: string;
+  /** Shown on the trigger (not as an option) when no option is selected but the filter isn't "all", e.g. a custom date range. */
+  unmatchedLabel?: string;
 }) {
   return (
     <Select
@@ -133,7 +136,9 @@ export function DataTableFilter<V extends string>({
         <span className="text-muted-foreground">{label}</span>
         <SelectValue>
           {(v: string | null) =>
-            options.find((o) => o.value === v)?.label ?? allLabel
+            options.find((o) => o.value === v)?.label ??
+            unmatchedLabel ??
+            allLabel
           }
         </SelectValue>
       </SelectTrigger>
