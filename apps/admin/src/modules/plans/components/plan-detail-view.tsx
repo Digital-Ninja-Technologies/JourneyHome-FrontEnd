@@ -21,8 +21,11 @@ import { useOwnerSummary, useSuspensePlan } from "../query-options";
 import { PlanStatusCard } from "./plan-status-card";
 
 export function PlanDetailView() {
+  // A new record gets a fresh boundary, so an error on one doesn't stick.
+  const { id } = useParams({ from: "/_protected/plans/$id" });
   return (
     <AsyncBoundary
+      key={id}
       errorTitle="Couldn't load this plan"
       loadingFallback={<PlanDetailSkeleton />}
     >

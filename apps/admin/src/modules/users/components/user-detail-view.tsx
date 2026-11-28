@@ -31,7 +31,7 @@ export const USER_REQUESTS_LIMIT = 50;
 
 export function UserDetailView() {
   const { id } = useParams({ from: "/_protected/users/$id" });
-  const { user, isPending } = useUserSummary(id);
+  const { user, isPending, isError } = useUserSummary(id);
   const name = user?.name ?? "Customer";
 
   return (
@@ -46,7 +46,9 @@ export function UserDetailView() {
           description={
             user
               ? `${user.email}${user.createdAt ? ` · Joined ${formatDate(user.createdAt)}` : ""}`
-              : "This customer has no plans yet, so their profile details aren't available."
+              : isError
+                ? "This customer's details couldn't be loaded."
+                : "This customer has no plans yet, so their profile details aren't available."
           }
         />
       )}

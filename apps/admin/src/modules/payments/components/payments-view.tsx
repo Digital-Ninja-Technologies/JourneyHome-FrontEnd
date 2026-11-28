@@ -82,7 +82,9 @@ export function PaymentsView() {
           className="grid gap-4 sm:grid-cols-3"
           tones={[undefined, "due"]}
         />
-      ) : (
+      ) : !paymentsQ.data ? null : (
+        // Without data (the request failed) there's nothing to total; the
+        // table below shows the error, so don't show ₦0 here.
         <section aria-label="Totals" className="grid gap-4 sm:grid-cols-3">
           <KpiCard
             label="Collected"

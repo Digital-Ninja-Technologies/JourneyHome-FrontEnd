@@ -110,8 +110,11 @@ function Update({
 }
 
 export function ServiceRequestDetailView() {
+  // A new record gets a fresh boundary, so an error on one doesn't stick.
+  const { id } = useParams({ from: "/app/service-requests/$id" });
   return (
     <AsyncBoundary
+      key={id}
       loadingFallback={<ServiceRequestDetailSkeleton />}
       errorFallback={({ error, resetErrorBoundary }) => (
         <RequestLoadError error={error} onRetry={resetErrorBoundary} />
