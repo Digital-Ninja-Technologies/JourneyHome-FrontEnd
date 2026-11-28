@@ -287,3 +287,83 @@ test.describe("details & mutations", () => {
     await expect(page.getByRole("link", { name: "Reply by email" })).toBeVisible();
   });
 });
+
+/**
+ * Period presets run on the browser's clock. Each case freezes the clock at a
+ * given instant in a given timezone, picks every preset from the dropdown and
+ * checks the range written to the URL, that the dropdown reads it back as the
+ * same preset (also after a reload), and that payments come back for it.
+ */
+const PRESET_CASES = [
+  {
+    timezoneId: "Africa/Lagos",
+    // Friday 27 Nov 2026, 10:00 in Lagos.
+    now: "2026-11-27T09:00:00Z",
+    ranges: {
+      "This week": ["2026-11-23", "2026-11-29"],
+      "Last week": ["2026-11-16", "2026-11-22"],
+      "This month": ["2026-11-01", "2026-11-30"],
+      "Last month": ["2026-10-01", "2026-10-31"],
+      "Last 14 days": ["2026-11-14", "2026-11-27"],
+      "Last 30 days": ["2026-10-29", "2026-11-27"],
+      "Last 90 days": ["2026-08-30", "2026-11-27"],
+      "This year": ["2026-01-01", "2026-12-31"],
+    },
+  },
+  {
+    timezoneId: "America/Los_Angeles",
+    // Sunday 29 Nov 2026, 23:30 in Los Angeles, already Monday 30 Nov in UTC.
+    // Anything reading the UTC date would land in the following week.
+    now: "2026-11-30T07:30:00Z",
+    ranges: {
+      "This week": ["2026-11-23", "2026-11-29"],
+      "Last week": ["2026-11-16", "2026-11-22"],
+      "Last 14 days": ["2026-11-16", "2026-11-29"],
+    },
+  },
+] as const;
+
+for (const { timezoneId, now, ranges } of PRESET_CASES) {
+  test.describe(`payment period presets in ${timezoneId}`, () => {
+    test.use({ timezoneId });
+
+    for (const [preset, [from, to]] of Object.entries(ranges)) {
+      test(`${preset} → ${from} to ${to}`, async ({ page }) => {
+        await page.clock.setFixedTime(new Date(now));
+        await signIn(page);
+        await page.goto("/payments");
+        await expect(page.getByText(/payments · all time/)).toBeVisible();
+
+        await chooseFilter(page, "Period", preset);
+        await expect(page).toHaveURL(new RegExp(`from=${from}&to=${to}`));
+
+        const trigger = page.getByRole("combobox", { name: "Filter by period" });
+        await expect(trigger).toContainText(preset);
+        const collected = new RegExp(
+          `[1-9]\\d* payments · ${preset.toLowerCase()}`,
+        );
+        await expect(page.getByText(collected)).toBeVisible();
+
+        await page.reload();
+        await expect(trigger).toContainText(preset);
+        await expect(page.getByText(collected)).toBeVisible();
+
+        await chooseFilter(page, "Period", "All time");
+        await expect(page).not.toHaveURL(/from=|to=/);
+        await expect(page.getByText(/payments · all time/)).toBeVisible();
+      });
+    }
+  });
+}
+
+test("a hand-picked payment range reads as Custom and can be cleared", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/payments?from=2026-11-02&to=2026-11-05");
+  const trigger = page.getByRole("combobox", { name: "Filter by period" });
+  await expect(trigger).toContainText("Custom");
+  await expect(page.getByText(/payments · selected period/)).toBeVisible();
+
+  await chooseFilter(page, "Period", "All time");
+  await expect(page).not.toHaveURL(/from=|to=/);
+  await expect(trigger).toContainText("All time");
+});

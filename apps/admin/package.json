@@ -6,7 +6,7 @@
     "dev": "vite --port 5174",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "playwright test",
+    "test": "vitest run && playwright test",
     "generate-routes": "tsr generate",
     "preview": "vite preview",
     "email": "dotenv run -f .env.local -- email dev --dir src/modules/emails/templates",
@@ -42,6 +42,7 @@
     "@vitejs/plugin-react": "^6.1.2",
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2",
-    "vite": "^8.3.4"
+    "vite": "^8.3.4",
+    "vitest": "^5.0.5"
   }
 }
