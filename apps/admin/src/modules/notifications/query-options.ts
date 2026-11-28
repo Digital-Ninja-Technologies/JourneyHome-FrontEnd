@@ -3,10 +3,21 @@ import {
   queryOptions,
   useQuery,
 } from "@tanstack/react-query";
+import type { NotificationsSearch } from "@/lib/search-schemas";
 import {
   type FetchAdminNotificationsParams,
   fetchAdminNotifications,
 } from "./api";
+
+/** URL search → `GET /notifications/admin` params (route loader and view). */
+export const adminNotificationParams = (
+  search: NotificationsSearch,
+): FetchAdminNotificationsParams => ({
+  page: search.page,
+  limit: search.limit,
+  title: search.search,
+  isRead: search.status ? search.status === "read" : undefined,
+});
 
 export const adminNotificationsQueryOptions = (
   params?: FetchAdminNotificationsParams,

@@ -1,4 +1,3 @@
-import type { ServiceRequestDetail } from "@journeyhome/schemas";
 import { Button } from "@journeyhome/ui/components/button";
 import { formatPhoneDisplay } from "@journeyhome/ui/lib/phone";
 import { Link, useParams } from "@tanstack/react-router";
@@ -8,11 +7,11 @@ import { AsyncBoundary } from "@/components/async-boundary";
 import { DetailGrid, DetailItem } from "@/components/detail-item";
 import { PageHeader } from "@/components/page-header";
 import { SectionCard } from "@/components/section-card";
-import { DetailViewSkeleton } from "@/components/skeletons";
+import { RequestDetailSkeleton, TextSkeleton } from "@/components/skeletons";
 import { REQUEST_STATUS, RequestStatusPill } from "@/components/status-pill";
 import { formatDate, formatMoney } from "@/lib/format";
 import { useOwnerSummary, usePlan } from "@/modules/plans/query-options";
-import { useServiceRequest } from "../query-options";
+import { useSuspenseServiceRequest } from "../query-options";
 import { isClosed } from "../service-requests.utils";
 import { AssignPhotographerDialog } from "./assign-photographer-dialog";
 import { RequestDecisionForm } from "./request-decision-form";
@@ -20,27 +19,21 @@ import { RequestDocuments } from "./request-documents";
 import { RequestTimeline } from "./request-timeline";
 
 export function ServiceRequestDetailView() {
-  const { id } = useParams({ from: "/_protected/service-requests/$id" });
-  const requestQ = useServiceRequest(id);
-
   return (
     <AsyncBoundary
-      isLoading={requestQ.isPending}
-      isError={requestQ.isError}
-      error={requestQ.error}
-      onReset={() => void requestQ.refetch()}
-      loadingFallback={<DetailViewSkeleton />}
+      errorTitle="Couldn't load this request"
+      loadingFallback={<RequestDetailSkeleton />}
     >
-      {requestQ.data && <RequestDetail detail={requestQ.data} />}
+      <RequestDetail />
     </AsyncBoundary>
   );
 }
 
-function RequestDetail({
-  detail: { request: r, documents },
-}: {
-  detail: ServiceRequestDetail;
-}) {
+function RequestDetail() {
+  const { id } = useParams({ from: "/_protected/service-requests/$id" });
+  const {
+    data: { request: r, documents },
+  } = useSuspenseServiceRequest(id);
   const ownerQ = useOwnerSummary(r.owner);
   const planQ = usePlan(r.plan);
   const [assigning, setAssigning] = useState(false);
@@ -77,7 +70,7 @@ function RequestDetail({
           <SectionCard title="Request details">
             <DetailGrid>
               <DetailItem label="Plan owner">
-                {owner && (
+                {owner ? (
                   <Link
                     to="/users/$id"
                     params={{ id: owner._id }}
@@ -85,6 +78,8 @@ function RequestDetail({
                   >
                     {owner.name}
                   </Link>
+                ) : (
+                  ownerQ.isPending && <TextSkeleton />
                 )}
               </DetailItem>
               <DetailItem label="Plan">
@@ -93,12 +88,14 @@ function RequestDetail({
                   params={{ id: r.plan }}
                   className="hover:underline"
                 >
-                  {plan?.packageDetails.name ?? "View plan"}
+                  {plan?.packageDetails.name ??
+                    (planQ.isPending ? <TextSkeleton /> : "View plan")}
                 </Link>
               </DetailItem>
               <DetailItem label="Plan balance">
-                {plan &&
-                  formatMoney(plan.totalContributedAmount, plan.currency)}
+                {plan
+                  ? formatMoney(plan.totalContributedAmount, plan.currency)
+                  : planQ.isPending && <TextSkeleton className="w-24" />}
               </DetailItem>
               <DetailItem label="Date of death">
                 {formatDate(r.dateOfDeath)}

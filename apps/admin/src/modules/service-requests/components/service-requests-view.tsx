@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { ComponentErrorState } from "@/components/async-boundary";
+import { AsyncBoundary } from "@/components/async-boundary";
 import { DataTableCard } from "@/components/data-table/data-table";
 import {
   DataTableFilter,
@@ -33,13 +33,12 @@ export function ServiceRequestsView() {
         description="Review documents, decide requests, and book photographers."
       />
 
-      {requestsQ.isError && !requestsQ.data ? (
-        <ComponentErrorState
-          title="Couldn't load service requests"
-          error={requestsQ.error}
-          onRetry={() => void requestsQ.refetch()}
-        />
-      ) : (
+      <AsyncBoundary
+        isError={requestsQ.isError && !requestsQ.data}
+        error={requestsQ.error}
+        errorTitle="Couldn't load service requests"
+        onReset={() => void requestsQ.refetch()}
+      >
         <DataTableCard>
           <DataTableToolbar
             search={search.search}
@@ -64,7 +63,7 @@ export function ServiceRequestsView() {
             onResetFilters={resetFilters}
           />
         </DataTableCard>
-      )}
+      </AsyncBoundary>
     </main>
   );
 }

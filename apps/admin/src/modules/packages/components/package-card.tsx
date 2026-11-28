@@ -1,5 +1,6 @@
 import type { AdminPackage } from "@journeyhome/schemas";
 import { Button } from "@journeyhome/ui/components/button";
+import { Skeleton } from "@journeyhome/ui/components/skeleton";
 import { Switch } from "@journeyhome/ui/components/switch";
 import { Pencil, RefreshCw } from "lucide-react";
 import { Pill } from "@/components/status-pill";
@@ -77,6 +78,37 @@ export function PackageCard({
             <Pencil />
             Edit
           </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Same frame as `PackageCard`, for while packages load. */
+export function PackageCardSkeleton() {
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-border p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-2 py-0.5">
+          <Skeleton className="h-5 w-32 rounded" />
+          <Skeleton className="h-3.5 w-24 rounded" />
+        </div>
+        <Skeleton className="h-5 w-16 rounded-full" />
+      </div>
+      <Skeleton className="h-3.5 w-4/5 rounded" />
+      <div className="flex flex-col gap-1.5">
+        <Skeleton className="h-3 w-36 rounded" />
+        <Skeleton className="h-3 w-28 rounded" />
+        <Skeleton className="h-3 w-24 rounded" />
+      </div>
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3">
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-5 w-9 rounded-full" />
+          <Skeleton className="h-3 w-12 rounded" />
+        </div>
+        <div className="flex gap-2">
+          <Skeleton className="h-8 w-28 rounded-lg" />
+          <Skeleton className="h-8 w-16 rounded-lg" />
         </div>
       </div>
     </div>

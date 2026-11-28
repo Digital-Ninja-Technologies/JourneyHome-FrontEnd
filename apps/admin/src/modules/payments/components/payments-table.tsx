@@ -152,6 +152,17 @@ export function PaymentsTable({
       <DataTable
         table={table}
         isLoading={isLoading}
+        skeleton={
+          [
+            "mono",
+            "twoLine",
+            "twoLine",
+            "text",
+            "text",
+            "text",
+            "pill",
+          ] as const
+        }
         minWidth={860}
         onRowClick={onSelect}
         hasActiveFilters={hasActiveFilters}
@@ -164,6 +175,7 @@ export function PaymentsTable({
       />
       <DataTablePagination
         {...paginationProps}
+        isLoading={isLoading}
         noun={["payment", "payments"]}
       />
     </>

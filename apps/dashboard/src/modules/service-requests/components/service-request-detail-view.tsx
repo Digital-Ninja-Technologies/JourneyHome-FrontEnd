@@ -3,12 +3,13 @@ import { Button, buttonVariants } from "@journeyhome/ui/components/button";
 import { cn } from "@journeyhome/ui/lib/utils";
 import { Link, useParams } from "@tanstack/react-router";
 import { AlertCircle } from "lucide-react";
+import { AsyncBoundary } from "@/components/async-boundary";
 import { ServiceRequestDetailSkeleton } from "@/components/skeletons";
 import { Pill } from "@/components/status-pill";
 import { ApiError } from "@/lib/api";
 import { capitalise, formatDate } from "@/lib/format";
-import { usePlans } from "@/modules/plans/query-options";
-import { useServiceRequest } from "@/modules/service-requests/query-options";
+import { useSuspensePlans } from "@/modules/plans/query-options";
+import { useSuspenseServiceRequest } from "@/modules/service-requests/query-options";
 import {
   canRequestAgain,
   canUploadDocuments,
@@ -109,50 +110,66 @@ function Update({
 }
 
 export function ServiceRequestDetailView() {
+  return (
+    <AsyncBoundary
+      loadingFallback={<ServiceRequestDetailSkeleton />}
+      errorFallback={({ error, resetErrorBoundary }) => (
+        <RequestLoadError error={error} onRetry={resetErrorBoundary} />
+      )}
+    >
+      <RequestDetail />
+    </AsyncBoundary>
+  );
+}
+
+function RequestLoadError({
+  error,
+  onRetry,
+}: {
+  error: unknown;
+  onRetry: () => void;
+}) {
+  const missing =
+    error instanceof ApiError && (error.status === 404 || error.status === 400);
+  return (
+    <main className="flex max-w-4xl flex-1 flex-col items-start gap-3">
+      <h1 className="font-serif text-4xl">
+        {missing ? "We couldn’t find that request" : "Something went wrong"}
+      </h1>
+      <p className="text-muted-foreground">
+        {missing
+          ? "It may have been removed, or it belongs to a different account."
+          : error instanceof Error
+            ? error.message
+            : undefined}
+      </p>
+      <div className="flex gap-4 text-sm font-bold">
+        {!missing && (
+          <Button variant="outline" size="sm" onClick={onRetry}>
+            Try again
+          </Button>
+        )}
+        <Link
+          to="/app/service-requests"
+          className={cn(buttonVariants({ variant: "link", size: "sm" }))}
+        >
+          Back to service requests
+        </Link>
+      </div>
+    </main>
+  );
+}
+
+function RequestDetail() {
   const { id } = useParams({ from: "/app/service-requests/$id" });
-  const q = useServiceRequest(id);
-  const plansQ = usePlans();
+  const { data } = useSuspenseServiceRequest(id);
+  // The plan's status carries scheduling and completion, so wait for it too.
+  const { data: plans } = useSuspensePlans();
 
-  if (q.isPending) return <ServiceRequestDetailSkeleton />;
-  if (q.isError || !q.data) {
-    const missing =
-      q.error instanceof ApiError &&
-      (q.error.status === 404 || q.error.status === 400);
-    return (
-      <main className="flex max-w-4xl flex-1 flex-col items-start gap-3">
-        <h1 className="font-serif text-4xl">
-          {missing ? "We couldn’t find that request" : "Something went wrong"}
-        </h1>
-        <p className="text-muted-foreground">
-          {missing
-            ? "It may have been removed, or it belongs to a different account."
-            : q.error?.message}
-        </p>
-        <div className="flex gap-4 text-sm font-bold">
-          {!missing && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void q.refetch()}
-            >
-              Try again
-            </Button>
-          )}
-          <Link
-            to="/app/service-requests"
-            className={cn(buttonVariants({ variant: "link", size: "sm" }))}
-          >
-            Back to service requests
-          </Link>
-        </div>
-      </main>
-    );
-  }
-
-  const { request: req } = q.data;
+  const { request: req } = data;
   // The documents are sent both at the top level and on the request; prefer the top-level list.
-  const documents = q.data.documents.length ? q.data.documents : req.documents;
-  const plan = plansQ.data?.find((p) => p._id === req.plan);
+  const documents = data.documents.length ? data.documents : req.documents;
+  const plan = plans.find((p) => p._id === req.plan);
   const state = requestState(req, plan);
   const person = req.coveredPersonSnapshot;
   const canUpload = canUploadDocuments(req);

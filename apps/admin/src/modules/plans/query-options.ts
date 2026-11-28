@@ -2,6 +2,7 @@ import {
   keepPreviousData,
   queryOptions,
   useQuery,
+  useSuspenseQuery,
 } from "@tanstack/react-query";
 import { type FetchPlansParams, fetchPlan, fetchPlans } from "./api";
 
@@ -27,6 +28,10 @@ export function usePlans(params?: FetchPlansParams) {
 
 export function usePlan(id: string) {
   return useQuery(planQueryOptions(id));
+}
+
+export function useSuspensePlan(id: string) {
+  return useSuspenseQuery(planQueryOptions(id));
 }
 
 /**

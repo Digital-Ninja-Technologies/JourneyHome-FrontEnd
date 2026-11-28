@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { ComponentErrorState } from "@/components/async-boundary";
+import { AsyncBoundary } from "@/components/async-boundary";
 import { DataTableCard } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { PageHeader } from "@/components/page-header";
@@ -29,13 +29,12 @@ export function ContactView() {
         description="Questions sent through the website's contact form."
       />
 
-      {messagesQ.isError && !messagesQ.data ? (
-        <ComponentErrorState
-          title="Couldn't load messages"
-          error={messagesQ.error}
-          onRetry={() => void messagesQ.refetch()}
-        />
-      ) : (
+      <AsyncBoundary
+        isError={messagesQ.isError && !messagesQ.data}
+        error={messagesQ.error}
+        errorTitle="Couldn't load messages"
+        onReset={() => void messagesQ.refetch()}
+      >
         <DataTableCard>
           <DataTableToolbar
             search={search.search}
@@ -56,7 +55,7 @@ export function ContactView() {
             onSelect={(m) => setSearch({ message: m._id })}
           />
         </DataTableCard>
-      )}
+      </AsyncBoundary>
 
       <ContactMessageSheet
         id={message}

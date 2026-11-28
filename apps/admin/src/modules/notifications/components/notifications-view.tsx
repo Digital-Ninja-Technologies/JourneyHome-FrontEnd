@@ -1,8 +1,9 @@
 import { Button } from "@journeyhome/ui/components/button";
+import { Skeleton } from "@journeyhome/ui/components/skeleton";
 import { cn } from "@journeyhome/ui/lib/utils";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { CheckCheck, Trash2 } from "lucide-react";
-import { ComponentErrorState } from "@/components/async-boundary";
+import { AsyncBoundary } from "@/components/async-boundary";
 import { DataTableCard } from "@/components/data-table/data-table";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import {
@@ -11,7 +12,6 @@ import {
 } from "@/components/data-table/data-table-toolbar";
 import { useUrlPagination } from "@/components/data-table/use-server-table";
 import { PageHeader } from "@/components/page-header";
-import { TableCardSkeleton } from "@/components/skeletons";
 import { formatDateTime } from "@/lib/format";
 import type { NotificationsSearch } from "@/lib/search-schemas";
 import {
@@ -19,17 +19,15 @@ import {
   useMarkNotificationReadMutation,
 } from "../mutations";
 import { KIND, kindOf, READ_FILTER_OPTIONS } from "../notifications.utils";
-import { useAdminNotifications } from "../query-options";
+import {
+  adminNotificationParams,
+  useAdminNotifications,
+} from "../query-options";
 
 export function NotificationsView() {
   const search = useSearch({ from: "/_protected/notifications" });
   const navigate = useNavigate({ from: "/notifications" });
-  const notesQ = useAdminNotifications({
-    page: search.page,
-    limit: search.limit,
-    title: search.search,
-    isRead: search.status ? search.status === "read" : undefined,
-  });
+  const notesQ = useAdminNotifications(adminNotificationParams(search));
   const markRead = useMarkNotificationReadMutation();
   const remove = useDeleteNotificationMutation();
 
@@ -73,13 +71,12 @@ export function NotificationsView() {
         }
       />
 
-      {notesQ.isError && !notesQ.data ? (
-        <ComponentErrorState
-          title="Couldn't load notifications"
-          error={notesQ.error}
-          onRetry={() => void notesQ.refetch()}
-        />
-      ) : (
+      <AsyncBoundary
+        isError={notesQ.isError && !notesQ.data}
+        error={notesQ.error}
+        errorTitle="Couldn't load notifications"
+        onReset={() => void notesQ.refetch()}
+      >
         <DataTableCard>
           <DataTableToolbar
             search={search.search}
@@ -97,7 +94,7 @@ export function NotificationsView() {
           </DataTableToolbar>
 
           {notesQ.isPending ? (
-            <TableCardSkeleton />
+            <NotificationRowsSkeleton />
           ) : notes.length === 0 ? (
             <div className="px-6 py-12 text-center">
               <p className="font-serif text-2xl">
@@ -192,6 +189,7 @@ export function NotificationsView() {
           )}
 
           <DataTablePagination
+            isLoading={notesQ.isPending}
             pageIndex={pagination.pageIndex}
             pageSize={pagination.pageSize}
             pageCount={meta?.totalPages ?? 1}
@@ -205,7 +203,30 @@ export function NotificationsView() {
             noun={["notification", "notifications"]}
           />
         </DataTableCard>
-      )}
+      </AsyncBoundary>
     </main>
+  );
+}
+
+/** Matches a notification row: unread dot, icon tile, title, message, time. */
+function NotificationRowsSkeleton() {
+  return (
+    <ul
+      role="status"
+      aria-label="Loading notifications…"
+      className="divide-y divide-border/60"
+    >
+      {["n1", "n2", "n3", "n4"].map((key) => (
+        <li key={key} className="flex items-start gap-3 px-4 py-4 sm:px-5">
+          <span className="mt-4 size-2 shrink-0" />
+          <Skeleton className="size-10 shrink-0 rounded-xl" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
+            <Skeleton className="h-4 w-44 rounded" />
+            <Skeleton className="h-3.5 w-full max-w-md rounded" />
+            <Skeleton className="h-3 w-28 rounded" />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

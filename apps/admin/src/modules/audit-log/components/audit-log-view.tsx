@@ -3,7 +3,7 @@ import { Button } from "@journeyhome/ui/components/button";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Download } from "lucide-react";
 import { useCallback, useState } from "react";
-import { ComponentErrorState } from "@/components/async-boundary";
+import { AsyncBoundary } from "@/components/async-boundary";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DataTableCard } from "@/components/data-table/data-table";
 import {
@@ -20,20 +20,13 @@ import {
   RESOURCE_TYPE_OPTIONS,
 } from "../audit-log.utils";
 import { useDeleteAuditLogMutation } from "../mutations";
-import { useAuditLogs } from "../query-options";
+import { auditLogParams, useAuditLogs } from "../query-options";
 import { AuditLogTable } from "./audit-log-table";
 
 export function AuditLogView() {
   const search = useSearch({ from: "/_protected/audit-log" });
   const navigate = useNavigate({ from: "/audit-log" });
-  const auditQ = useAuditLogs({
-    page: search.page,
-    limit: search.limit,
-    action: search.action,
-    resourceType: search.resourceType,
-    startDate: search.from,
-    endDate: search.to,
-  });
+  const auditQ = useAuditLogs(auditLogParams(search));
   const remove = useDeleteAuditLogMutation();
   const [pendingDelete, setPendingDelete] = useState<AuditLog | null>(null);
   const onDelete = useCallback((e: AuditLog) => setPendingDelete(e), []);
@@ -70,13 +63,12 @@ export function AuditLogView() {
         }
       />
 
-      {auditQ.isError && !auditQ.data ? (
-        <ComponentErrorState
-          title="Couldn't load the audit log"
-          error={auditQ.error}
-          onRetry={() => void auditQ.refetch()}
-        />
-      ) : (
+      <AsyncBoundary
+        isError={auditQ.isError && !auditQ.data}
+        error={auditQ.error}
+        errorTitle="Couldn't load the audit log"
+        onReset={() => void auditQ.refetch()}
+      >
         <DataTableCard>
           <DataTableToolbar
             hasActiveFilters={hasActiveFilters}
@@ -117,7 +109,7 @@ export function AuditLogView() {
             onDelete={onDelete}
           />
         </DataTableCard>
-      )}
+      </AsyncBoundary>
 
       <ConfirmDialog
         open={pendingDelete !== null}

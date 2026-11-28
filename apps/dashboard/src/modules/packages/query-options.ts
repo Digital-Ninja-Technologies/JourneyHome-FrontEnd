@@ -1,4 +1,8 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useQuery,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { fetchPackage, fetchPackages } from "./api";
 
 export const packagesQueryOptions = () =>
@@ -22,4 +26,9 @@ export function usePackages() {
 
 export function usePackage(id: string) {
   return useQuery(packageQueryOptions(id));
+}
+
+/** Suspense variant, for components inside an <AsyncBoundary>. */
+export function useSuspensePackages() {
+  return useSuspenseQuery(packagesQueryOptions());
 }

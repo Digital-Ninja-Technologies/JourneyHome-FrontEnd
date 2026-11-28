@@ -9,19 +9,21 @@ import {
 } from "@journeyhome/ui/components/dialog";
 import { Input } from "@journeyhome/ui/components/input";
 import { Label } from "@journeyhome/ui/components/label";
+import { Skeleton } from "@journeyhome/ui/components/skeleton";
 import { Switch } from "@journeyhome/ui/components/switch";
 import { toast } from "@journeyhome/ui/components/toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, ShieldCheck } from "lucide-react";
 import { useState } from "react";
+import { AsyncBoundary } from "@/components/async-boundary";
 import { DemoNotice } from "@/components/demo-notice";
 import { ApiError } from "@/lib/api";
 import { formatMonthYearLong, initials } from "@/lib/format";
 import { useDeleteAccountMutation } from "@/modules/auth/mutations";
 import { useSessionUser } from "@/modules/auth/query-options";
 import { changePassword, updatePreferences } from "@/modules/profile/api";
-import { useMe } from "@/modules/profile/query-options";
+import { useMe, useSuspenseMe } from "@/modules/profile/query-options";
 import type { Me } from "@/modules/profile/types";
 
 const card = "flex flex-col gap-6 rounded-[28px] bg-white p-7";
@@ -35,7 +37,7 @@ function explain(e: unknown): string {
   return "Something went wrong. Please try again.";
 }
 
-function PersonalInfo({ me }: { me?: Me }) {
+function PersonalInfo({ me, loading }: { me?: Me; loading: boolean }) {
   const user = useSessionUser();
   const name = me?.name ?? user?.name ?? "";
   const email = me?.email ?? user?.email ?? "";
@@ -48,10 +50,12 @@ function PersonalInfo({ me }: { me?: Me }) {
         </span>
         <div>
           <h2 className={h2}>{name}</h2>
-          {me && (
+          {me ? (
             <div className="text-[13px] text-muted-foreground">
               Member since {formatMonthYearLong(me.createdAt)}
             </div>
+          ) : (
+            loading && <Skeleton className="mt-1.5 h-3.5 w-44 rounded" />
           )}
         </div>
       </div>
@@ -115,9 +119,37 @@ function PaymentMethod() {
   );
 }
 
-function NotificationPreferences({ me }: { me?: Me }) {
+/**
+ * Waits for the saved preferences: each toggle sends all four values, so
+ * showing defaults first would let one click overwrite the real settings.
+ */
+const PREFERENCE_ITEMS: [
+  keyof NonNullable<Me["notificationPreferences"]>,
+  string,
+  string,
+][] = [
+  [
+    "paymentReminders",
+    "Payment reminders",
+    "Before a monthly contribution is charged",
+  ],
+  ["deficitAlerts", "Deficit alerts", "If a monthly charge fails or is missed"],
+  [
+    "serviceRequestUpdates",
+    "Service updates",
+    "When a photographer is assigned or documents are approved",
+  ],
+  [
+    "productNewsOffers",
+    "Journey Home news",
+    "Occasional product updates and features",
+  ],
+];
+
+function NotificationPreferences() {
+  const { data: me } = useSuspenseMe();
   const queryClient = useQueryClient();
-  const prefs = me?.notificationPreferences ?? {
+  const prefs = me.notificationPreferences ?? {
     paymentReminders: true,
     deficitAlerts: true,
     serviceRequestUpdates: true,
@@ -147,34 +179,11 @@ function NotificationPreferences({ me }: { me?: Me }) {
     update.mutate({ ...prefs, [key]: !prefs[key] });
   }
 
-  const items: [keyof typeof prefs, string, string][] = [
-    [
-      "paymentReminders",
-      "Payment reminders",
-      "Before a monthly contribution is charged",
-    ],
-    [
-      "deficitAlerts",
-      "Deficit alerts",
-      "If a monthly charge fails or is missed",
-    ],
-    [
-      "serviceRequestUpdates",
-      "Service updates",
-      "When a photographer is assigned or documents are approved",
-    ],
-    [
-      "productNewsOffers",
-      "Journey Home news",
-      "Occasional product updates and features",
-    ],
-  ];
-
   return (
     <section className={card}>
       <h2 className={h2}>Notification preferences</h2>
       <div className="flex flex-col gap-4">
-        {items.map(([key, title, desc]) => (
+        {PREFERENCE_ITEMS.map(([key, title, desc]) => (
           <label
             key={key}
             className="flex cursor-pointer items-start justify-between gap-4 py-2"
@@ -189,6 +198,28 @@ function NotificationPreferences({ me }: { me?: Me }) {
               aria-label={title}
             />
           </label>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function PreferencesSkeleton() {
+  return (
+    <section role="status" aria-label="Loading preferences..." className={card}>
+      <h2 className={h2}>Notification preferences</h2>
+      <div className="flex flex-col gap-4">
+        {PREFERENCE_ITEMS.map(([key, title, desc]) => (
+          <div
+            key={key}
+            className="flex items-start justify-between gap-4 py-2"
+          >
+            <div>
+              <div className="text-sm font-bold">{title}</div>
+              <div className="text-xs text-muted-foreground">{desc}</div>
+            </div>
+            <Skeleton className="h-5 w-9 shrink-0 rounded-full" />
+          </div>
         ))}
       </div>
     </section>
@@ -403,9 +434,14 @@ export function ProfileView() {
         </h1>
       </div>
 
-      <PersonalInfo me={meQ.data} />
+      <PersonalInfo me={meQ.data} loading={meQ.isPending} />
       <PaymentMethod />
-      <NotificationPreferences me={meQ.data} />
+      <AsyncBoundary
+        errorTitle="Couldn't load your notification preferences"
+        loadingFallback={<PreferencesSkeleton />}
+      >
+        <NotificationPreferences />
+      </AsyncBoundary>
       <SecuritySection />
     </main>
   );

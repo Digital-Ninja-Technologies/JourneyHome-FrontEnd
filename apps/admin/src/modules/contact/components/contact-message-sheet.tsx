@@ -4,7 +4,7 @@ import { Skeleton } from "@journeyhome/ui/components/skeleton";
 import { formatPhoneDisplay } from "@journeyhome/ui/lib/phone";
 import { cn } from "@journeyhome/ui/lib/utils";
 import { Mail, Phone } from "lucide-react";
-import { ComponentErrorState } from "@/components/async-boundary";
+import { AsyncBoundary } from "@/components/async-boundary";
 import { DetailItem } from "@/components/detail-item";
 import { formatDateTime } from "@/lib/format";
 import { useContactMessage } from "../query-options";
@@ -54,18 +54,20 @@ export function ContactMessageSheet({
         )
       }
     >
-      {messageQ.isPending ? (
-        <div className="flex flex-col gap-3">
-          <Skeleton className="h-24 w-full rounded-2xl" />
-          <Skeleton className="h-16 w-full rounded-2xl" />
-        </div>
-      ) : messageQ.isError ? (
-        <ComponentErrorState
-          error={messageQ.error}
-          onRetry={() => void messageQ.refetch()}
-        />
-      ) : (
-        m && (
+      <AsyncBoundary
+        isLoading={messageQ.isPending}
+        isError={messageQ.isError}
+        error={messageQ.error}
+        errorTitle="Couldn't load this message"
+        onReset={() => void messageQ.refetch()}
+        loadingFallback={
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-24 w-full rounded-2xl" />
+            <Skeleton className="h-16 w-full rounded-2xl" />
+          </div>
+        }
+      >
+        {m && (
           <div className="flex flex-col gap-4">
             <p className="whitespace-pre-wrap rounded-2xl border border-border/60 bg-muted/40 p-5 text-sm leading-relaxed">
               {m.message}
@@ -77,8 +79,8 @@ export function ContactMessageSheet({
               </DetailItem>
             </dl>
           </div>
-        )
-      )}
+        )}
+      </AsyncBoundary>
     </ResponsiveDetailsView>
   );
 }

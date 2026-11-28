@@ -3,11 +3,24 @@ import {
   queryOptions,
   useQuery,
 } from "@tanstack/react-query";
+import type { AuditLogSearch } from "@/lib/search-schemas";
 import {
   type FetchAuditLogsParams,
   fetchAuditLog,
   fetchAuditLogs,
 } from "./api";
+
+/** URL search → `GET /audit-logs` params (shared by the route loader and the view). */
+export const auditLogParams = (
+  search: AuditLogSearch,
+): FetchAuditLogsParams => ({
+  page: search.page,
+  limit: search.limit,
+  action: search.action,
+  resourceType: search.resourceType,
+  startDate: search.from,
+  endDate: search.to,
+});
 
 export const auditLogsQueryOptions = (params?: FetchAuditLogsParams) =>
   queryOptions({

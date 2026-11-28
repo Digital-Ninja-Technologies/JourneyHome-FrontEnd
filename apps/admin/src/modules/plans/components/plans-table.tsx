@@ -134,6 +134,17 @@ export function PlansTable({
       <DataTable
         table={table}
         isLoading={isLoading}
+        skeleton={
+          [
+            "twoLine",
+            "twoLine",
+            "text",
+            "text",
+            "text",
+            "pill",
+            "action",
+          ] as const
+        }
         skeletonRows={Math.min(paginationProps.pageSize, 10)}
         onRowClick={(plan) =>
           navigate({ to: "/plans/$id", params: { id: plan._id } })
@@ -146,7 +157,11 @@ export function PlansTable({
           filteredDescription: "No plans match your search and filters.",
         }}
       />
-      <DataTablePagination {...paginationProps} noun={["plan", "plans"]} />
+      <DataTablePagination
+        {...paginationProps}
+        isLoading={isLoading}
+        noun={["plan", "plans"]}
+      />
     </>
   );
 }

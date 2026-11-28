@@ -1,4 +1,8 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useQuery,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { useSessionUser } from "@/modules/auth/query-options";
 import {
   type FetchPaymentsParams,
@@ -61,4 +65,10 @@ export function useSubscriptions(params?: FetchSubscriptionsParams) {
 
 export function useSubscription(id: string) {
   return useQuery(subscriptionDetailQueryOptions(id));
+}
+
+/** Suspense variant, for components inside an <AsyncBoundary>. */
+export function useSuspensePayments(params?: FetchPaymentsParams) {
+  const user = useSessionUser();
+  return useSuspenseQuery(paymentsQueryOptions(params, user?.id));
 }

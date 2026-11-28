@@ -84,6 +84,7 @@ export function ContactTable({
       <DataTable
         table={table}
         isLoading={isLoading}
+        skeleton={["twoLine", "pill", "wide", "text"] as const}
         onRowClick={onSelect}
         hasActiveFilters={hasActiveFilters}
         onResetFilters={onResetFilters}
@@ -95,6 +96,7 @@ export function ContactTable({
       />
       <DataTablePagination
         {...paginationProps}
+        isLoading={isLoading}
         noun={["message", "messages"]}
       />
     </>

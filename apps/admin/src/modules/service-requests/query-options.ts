@@ -2,6 +2,7 @@ import {
   keepPreviousData,
   queryOptions,
   useQuery,
+  useSuspenseQuery,
 } from "@tanstack/react-query";
 import {
   type FetchServiceRequestsParams,
@@ -33,4 +34,13 @@ export function useServiceRequests(params?: FetchServiceRequestsParams) {
 
 export function useServiceRequest(id: string) {
   return useQuery(serviceRequestQueryOptions(id));
+}
+
+export function useSuspenseServiceRequest(id: string) {
+  return useSuspenseQuery(serviceRequestQueryOptions(id));
+}
+
+/** A short, unpaginated list (e.g. a plan's requests) inside a detail page. */
+export function useSuspenseServiceRequests(params: FetchServiceRequestsParams) {
+  return useSuspenseQuery(serviceRequestsQueryOptions(params));
 }

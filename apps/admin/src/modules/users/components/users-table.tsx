@@ -127,6 +127,7 @@ export function UsersTable({
       <DataTable
         table={table}
         isLoading={isLoading}
+        skeleton={["avatar", "text", "text", "pill", "text", "action"] as const}
         onRowClick={(u) =>
           navigate({ to: "/users/$id", params: { id: u._id } })
         }
@@ -138,7 +139,11 @@ export function UsersTable({
           filteredDescription: "No customers match your search.",
         }}
       />
-      <DataTablePagination {...paginationProps} noun={["user", "users"]} />
+      <DataTablePagination
+        {...paginationProps}
+        isLoading={isLoading}
+        noun={["user", "users"]}
+      />
     </>
   );
 }

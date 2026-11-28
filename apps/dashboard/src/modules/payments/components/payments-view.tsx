@@ -1,7 +1,11 @@
-import { Button, buttonVariants } from "@journeyhome/ui/components/button";
+import { buttonVariants } from "@journeyhome/ui/components/button";
 import { cn } from "@journeyhome/ui/lib/utils";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { AlertCircle } from "lucide-react";
+import {
+  AsyncBoundary,
+  SummaryCardsSkeleton,
+} from "@/components/async-boundary";
 import {
   daysUntil,
   firstName,
@@ -9,14 +13,14 @@ import {
   formatMoney,
   formatMonthYear,
 } from "@/lib/format";
-import { usePayments } from "@/modules/payments/query-options";
+import { useSuspensePayments } from "@/modules/payments/query-options";
 import {
   canPayNow,
   isDue,
   LIVE,
   MARKETING_URL,
 } from "@/modules/plans/plans.utils";
-import { usePlans } from "@/modules/plans/query-options";
+import { usePlans, useSuspensePlans } from "@/modules/plans/query-options";
 import { PaymentsTable } from "./payments-table";
 
 function SummaryCard({
@@ -65,15 +69,9 @@ function SummaryCard({
   );
 }
 
-export function PaymentsView() {
-  const plansQ = usePlans();
-  const paymentsQ = usePayments();
-  const navigate = useNavigate({ from: "/app/payments/" });
-  const { plan: filter } = useSearch({ from: "/app/payments/" });
-
-  const plans = plansQ.data ?? [];
-  const payments = paymentsQ.data ?? [];
-
+function PaymentsSummary() {
+  const { data: plans } = useSuspensePlans();
+  const { data: payments } = useSuspensePayments();
   const successful = payments.filter((p) => p.status === "Successful");
   const firstSuccess = successful
     .map((p) => p.processedAt ?? p.createdAt)
@@ -89,7 +87,69 @@ export function PaymentsView() {
   const nextDue = next && isDue(next);
   const currency = plans[0]?.currency ?? "NGN";
 
-  const error = plansQ.error ?? paymentsQ.error;
+  return (
+    <section aria-label="Summary" className="grid gap-4 md:grid-cols-3">
+      <SummaryCard
+        label="Total contributed"
+        value={formatMoney(
+          plans.reduce((n, p) => n + p.totalContributedAmount, 0),
+          currency,
+        )}
+        sub={`across ${plans.length} plan${plans.length === 1 ? "" : "s"}`}
+      />
+      <SummaryCard
+        label="Payments made"
+        value={String(successful.length)}
+        sub={
+          successful.length
+            ? `since ${formatMonthYear(firstSuccess)}`
+            : "No payments yet"
+        }
+      />
+      {next ? (
+        <SummaryCard
+          label={
+            nextDue
+              ? next.nextPaymentDate && daysUntil(next.nextPaymentDate) < 0
+                ? "Overdue"
+                : "Due today"
+              : "Next payment"
+          }
+          value={formatMoney(next.amount, next.currency)}
+          sub={`${firstName(next.coveredPerson.fullName)}'s plan${nextDue || !next.nextPaymentDate ? "" : ` · ${formatDay(next.nextPaymentDate)}`}`}
+          tone={nextDue ? "due" : undefined}
+        />
+      ) : (
+        <SummaryCard label="Next payment" value="—" sub="Nothing due" />
+      )}
+    </section>
+  );
+}
+
+function PaymentHistory() {
+  const { data: plans } = useSuspensePlans();
+  const { data: payments } = useSuspensePayments();
+  const navigate = useNavigate({ from: "/app/payments/" });
+  const { plan: filter } = useSearch({ from: "/app/payments/" });
+  return (
+    <PaymentsTable
+      payments={payments}
+      plans={plans}
+      selectedPlanId={filter}
+      onSelectPlanId={(id) => {
+        navigate({
+          search: (prev) => ({ ...prev, plan: id }),
+          replace: true,
+        });
+      }}
+    />
+  );
+}
+
+export function PaymentsView() {
+  // Only decides whether to offer "Make a payment"; the sections below load
+  // the same plans through their boundaries.
+  const plansQ = usePlans();
 
   return (
     <main className="flex flex-1 flex-col gap-6">
@@ -103,7 +163,7 @@ export function PaymentsView() {
           </div>
           <h1 className="page-title">Payments</h1>
         </div>
-        {plans.some(canPayNow) && (
+        {plansQ.data?.some(canPayNow) && (
           <Link
             to="/app/payments/new"
             className={cn(
@@ -116,76 +176,20 @@ export function PaymentsView() {
         )}
       </header>
 
-      {error && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-4 rounded-2xl bg-status-cancelled-bg px-5 py-4 text-sm text-status-cancelled"
-        >
-          <span>We couldn&rsquo;t load your payments. {error.message}</span>
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            className="h-auto p-0 font-bold underline text-status-cancelled hover:text-status-cancelled"
-            onClick={() => {
-              void plansQ.refetch();
-              void paymentsQ.refetch();
-            }}
-          >
-            Try again
-          </Button>
-        </div>
-      )}
-
-      <section aria-label="Summary" className="grid gap-4 md:grid-cols-3">
-        <SummaryCard
-          label="Total contributed"
-          value={formatMoney(
-            plans.reduce((n, p) => n + p.totalContributedAmount, 0),
-            currency,
-          )}
-          sub={`across ${plans.length} plan${plans.length === 1 ? "" : "s"}`}
-        />
-        <SummaryCard
-          label="Payments made"
-          value={String(successful.length)}
-          sub={
-            successful.length
-              ? `since ${formatMonthYear(firstSuccess)}`
-              : "No payments yet"
-          }
-        />
-        {next ? (
-          <SummaryCard
-            label={
-              nextDue
-                ? next.nextPaymentDate && daysUntil(next.nextPaymentDate) < 0
-                  ? "Overdue"
-                  : "Due today"
-                : "Next payment"
-            }
-            value={formatMoney(next.amount, next.currency)}
-            sub={`${firstName(next.coveredPerson.fullName)}'s plan${nextDue || !next.nextPaymentDate ? "" : ` · ${formatDay(next.nextPaymentDate)}`}`}
-            tone={nextDue ? "due" : undefined}
-          />
-        ) : (
-          <SummaryCard label="Next payment" value="—" sub="Nothing due" />
-        )}
-      </section>
+      <AsyncBoundary
+        errorTitle="Couldn't load your payment summary"
+        loadingFallback={<SummaryCardsSkeleton />}
+      >
+        <PaymentsSummary />
+      </AsyncBoundary>
 
       <section className="flex flex-col gap-6 rounded-3xl bg-white p-6 sm:p-8">
-        <PaymentsTable
-          payments={payments}
-          plans={plans}
-          isLoading={paymentsQ.isPending}
-          selectedPlanId={filter}
-          onSelectPlanId={(id) => {
-            navigate({
-              search: (prev) => ({ ...prev, plan: id }),
-              replace: true,
-            });
-          }}
-        />
+        <AsyncBoundary
+          errorTitle="Couldn't load your payments"
+          loadingFallback={<PaymentsTable payments={[]} plans={[]} isLoading />}
+        >
+          <PaymentHistory />
+        </AsyncBoundary>
       </section>
 
       <div className="flex items-start gap-3 rounded-2xl bg-cream px-5 py-4 text-[13px] leading-relaxed text-status-due">

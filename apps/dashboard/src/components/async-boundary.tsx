@@ -1,3 +1,4 @@
+import { ApiError } from "@journeyhome/api-client";
 import { Button, buttonVariants } from "@journeyhome/ui/components/button";
 import { Skeleton } from "@journeyhome/ui/components/skeleton";
 import { cn } from "@journeyhome/ui/lib/utils";
@@ -51,6 +52,9 @@ export class ErrorBoundary extends Component<
     return this.props.children;
   }
 }
+
+const isUnauthorized = (error: unknown) =>
+  error instanceof ApiError && error.status === 401;
 
 export interface ComponentErrorStateProps {
   title?: string;
@@ -142,18 +146,40 @@ export function DefaultLoadingFallback() {
 
 export interface AsyncBoundaryProps {
   children: ReactNode;
+  /** Shown while suspended, or while `isLoading` is true. Match the content's shape. */
   loadingFallback?: ReactNode;
+  /** Replaces the default error card; a function receives the error and a retry. */
   errorFallback?: ReactNode | ((props: FallbackProps) => ReactNode);
+  /** Heading for the default error card, e.g. "Couldn't load payments". */
+  errorTitle?: string;
+  /** Runs on "Try again". In `isError` mode, pass the query's `refetch`. */
   onReset?: () => void;
+  /** Non-suspense mode: pass a query's state directly. */
   isLoading?: boolean;
   isError?: boolean;
   error?: unknown;
 }
 
+/**
+ * Loading and error wrapper for anything that fetches data. Wrap each section
+ * that loads on its own, so the rest of the page (header, filters) stays put.
+ *
+ * Two modes:
+ * - Suspense (default): children read data with `useSuspenseQuery`, so it is
+ *   never undefined and no pending/empty branches are needed. Use it for data
+ *   that loads once per page: details, summaries, short lists.
+ * - Pending state: pass `isLoading` / `isError` / `error` from `useQuery`. Use
+ *   it for paginated or filtered queries that keep the previous page on screen
+ *   (`placeholderData: keepPreviousData`) while the next one loads.
+ *
+ * Start the fetch in the route's `loader` (not awaited) so it runs while the
+ * route code loads, or on link hover.
+ */
 export function AsyncBoundary({
   children,
   loadingFallback = <DefaultLoadingFallback />,
   errorFallback,
+  errorTitle,
   onReset,
   isLoading,
   isError,
@@ -166,38 +192,27 @@ export function AsyncBoundary({
     onReset?.();
   };
 
-  if (isLoading) {
-    return <>{loadingFallback}</>;
-  }
+  const renderError = (props: FallbackProps) => {
+    if (typeof errorFallback === "function") return errorFallback(props);
+    if (errorFallback) return errorFallback;
+    if (isUnauthorized(props.error)) return <UnauthorizedErrorState />;
+    return (
+      <ComponentErrorState
+        title={errorTitle}
+        error={props.error}
+        onRetry={props.resetErrorBoundary}
+      />
+    );
+  };
+
+  if (isLoading) return <>{loadingFallback}</>;
 
   if (isError) {
-    if (typeof errorFallback === "function") {
-      return <>{errorFallback({ error, resetErrorBoundary: handleReset })}</>;
-    }
-    if (errorFallback) {
-      return <>{errorFallback}</>;
-    }
-    return <ComponentErrorState error={error} onRetry={handleReset} />;
+    return <>{renderError({ error, resetErrorBoundary: handleReset })}</>;
   }
 
   return (
-    <ErrorBoundary
-      onReset={handleReset}
-      fallbackRender={(props) => {
-        if (typeof errorFallback === "function") {
-          return errorFallback(props);
-        }
-        if (errorFallback) {
-          return errorFallback;
-        }
-        return (
-          <ComponentErrorState
-            error={props.error}
-            onRetry={props.resetErrorBoundary}
-          />
-        );
-      }}
-    >
+    <ErrorBoundary onReset={handleReset} fallbackRender={renderError}>
       <Suspense fallback={loadingFallback}>{children}</Suspense>
     </ErrorBoundary>
   );

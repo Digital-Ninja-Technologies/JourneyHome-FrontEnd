@@ -4,7 +4,13 @@ import {
   queryOptions,
   useQuery,
 } from "@tanstack/react-query";
+import { monthRange } from "@/lib/date";
+import type { OverviewSearch } from "@/lib/search-schemas";
 import { fetchOverview } from "./api";
+
+/** Without dates in the URL, ask for this month explicitly so the label is true. */
+export const overviewParams = (search: OverviewSearch) =>
+  search.startDate && search.endDate ? search : monthRange();
 
 export const overviewQueryOptions = (params?: AdminOverviewQueryInput) =>
   queryOptions({

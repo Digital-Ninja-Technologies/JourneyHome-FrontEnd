@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { ComponentErrorState } from "@/components/async-boundary";
+import { AsyncBoundary } from "@/components/async-boundary";
 import { DataTableCard } from "@/components/data-table/data-table";
 import {
   DataTableFilter,
@@ -33,13 +33,12 @@ export function PlansView() {
         description="Every coverage plan across all customers."
       />
 
-      {plansQ.isError && !plansQ.data ? (
-        <ComponentErrorState
-          title="Couldn't load plans"
-          error={plansQ.error}
-          onRetry={() => void plansQ.refetch()}
-        />
-      ) : (
+      <AsyncBoundary
+        isError={plansQ.isError && !plansQ.data}
+        error={plansQ.error}
+        errorTitle="Couldn't load plans"
+        onReset={() => void plansQ.refetch()}
+      >
         <DataTableCard>
           <DataTableToolbar
             search={search.search}
@@ -64,7 +63,7 @@ export function PlansView() {
             onResetFilters={resetFilters}
           />
         </DataTableCard>
-      )}
+      </AsyncBoundary>
     </main>
   );
 }
