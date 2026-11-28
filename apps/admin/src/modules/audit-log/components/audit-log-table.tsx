@@ -140,6 +140,7 @@ export function AuditLogTable({
       <DataTable
         table={table}
         isLoading={isLoading}
+        skeleton={["text", "twoLine", "pill", "wide", "none"] as const}
         hasActiveFilters={hasActiveFilters}
         onResetFilters={onResetFilters}
         empty={{
@@ -148,7 +149,11 @@ export function AuditLogTable({
           filteredDescription: "No events match your filters.",
         }}
       />
-      <DataTablePagination {...paginationProps} noun={["event", "events"]} />
+      <DataTablePagination
+        {...paginationProps}
+        isLoading={isLoading}
+        noun={["event", "events"]}
+      />
     </>
   );
 }

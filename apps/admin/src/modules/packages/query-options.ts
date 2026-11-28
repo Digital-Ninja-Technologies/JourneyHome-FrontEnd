@@ -1,4 +1,8 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useQuery,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { type FetchPackagesParams, fetchPackages } from "./api";
 
 export const packagesQueryOptions = (
@@ -12,4 +16,8 @@ export const packagesQueryOptions = (
 
 export function usePackages(params?: FetchPackagesParams) {
   return useQuery(packagesQueryOptions(params));
+}
+
+export function useSuspensePackages(params?: FetchPackagesParams) {
+  return useSuspenseQuery(packagesQueryOptions(params));
 }

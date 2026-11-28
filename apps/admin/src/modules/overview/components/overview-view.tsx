@@ -7,14 +7,9 @@ import { DataTableFilter } from "@/components/data-table/data-table-toolbar";
 import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { SectionCard } from "@/components/section-card";
-import { OverviewSkeleton } from "@/components/skeletons";
+import { OverviewContentSkeleton } from "@/components/skeletons";
 import { RequestStatusPill } from "@/components/status-pill";
-import {
-  matchPreset,
-  monthRange,
-  PERIOD_PRESETS,
-  presetRange,
-} from "@/lib/date";
+import { matchPreset, PERIOD_PRESETS, presetRange } from "@/lib/date";
 import {
   firstName,
   formatCount,
@@ -25,53 +20,52 @@ import {
   greeting,
 } from "@/lib/format";
 import { useAdminUser } from "@/modules/auth/query-options";
-import { useOverview } from "../query-options";
+import { overviewParams, useOverview } from "../query-options";
 
 export function OverviewView() {
   const search = useSearch({ from: "/_protected/" });
   const navigate = useNavigate({ from: "/" });
   const user = useAdminUser();
-  // Without dates in the URL, ask for this month explicitly so the label is true.
-  const overviewQ = useOverview(
-    search.startDate && search.endDate ? search : monthRange(),
-  );
+  const overviewQ = useOverview(overviewParams(search));
   const preset = matchPreset(search.startDate, search.endDate) ?? "this_month";
 
   return (
-    <AsyncBoundary
-      isLoading={overviewQ.isPending}
-      isError={overviewQ.isError && !overviewQ.data}
-      error={overviewQ.error}
-      onReset={() => void overviewQ.refetch()}
-      loadingFallback={<OverviewSkeleton />}
-    >
-      <main className="flex flex-col gap-8">
-        <PageHeader
-          crumbs={[{ label: formatToday() }]}
-          title={
-            user
-              ? `${greeting()}, ${firstName(user.name)}`
-              : "Operations overview"
-          }
-          description="Users, plans, contributions, and requests at a glance."
-          actions={
-            <DataTableFilter
-              label="Contributions"
-              allLabel="This month"
-              value={preset === "this_month" ? undefined : preset}
-              options={PERIOD_PRESETS.filter((p) => p.value !== "this_month")}
-              onChange={(p) => {
-                const range = p ? presetRange(p) : undefined;
-                navigate({
-                  search: range
-                    ? { startDate: range.from, endDate: range.to }
-                    : {},
-                  replace: true,
-                });
-              }}
-            />
-          }
-        />
+    <main className="flex flex-col gap-8">
+      <PageHeader
+        crumbs={[{ label: formatToday() }]}
+        title={
+          user
+            ? `${greeting()}, ${firstName(user.name)}`
+            : "Operations overview"
+        }
+        description="Users, plans, contributions, and requests at a glance."
+        actions={
+          <DataTableFilter
+            label="Contributions"
+            allLabel="This month"
+            value={preset === "this_month" ? undefined : preset}
+            options={PERIOD_PRESETS.filter((p) => p.value !== "this_month")}
+            onChange={(p) => {
+              const range = p ? presetRange(p) : undefined;
+              navigate({
+                search: range
+                  ? { startDate: range.from, endDate: range.to }
+                  : {},
+                replace: true,
+              });
+            }}
+          />
+        }
+      />
+      {/* Changing the period keeps the previous figures until the new ones arrive. */}
+      <AsyncBoundary
+        isLoading={overviewQ.isPending}
+        isError={overviewQ.isError && !overviewQ.data}
+        error={overviewQ.error}
+        errorTitle="Couldn't load the overview"
+        onReset={() => void overviewQ.refetch()}
+        loadingFallback={<OverviewContentSkeleton />}
+      >
         {overviewQ.data && (
           <Overview
             data={overviewQ.data}
@@ -81,8 +75,8 @@ export function OverviewView() {
             }
           />
         )}
-      </main>
-    </AsyncBoundary>
+      </AsyncBoundary>
+    </main>
   );
 }
 

@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { ComponentErrorState } from "@/components/async-boundary";
+import { AsyncBoundary } from "@/components/async-boundary";
 import { DataTableCard } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { PageHeader } from "@/components/page-header";
@@ -31,13 +31,12 @@ export function UsersView() {
         }
       />
 
-      {usersQ.isError && !usersQ.data ? (
-        <ComponentErrorState
-          title="Couldn't load users"
-          error={usersQ.error}
-          onRetry={() => void usersQ.refetch()}
-        />
-      ) : (
+      <AsyncBoundary
+        isError={usersQ.isError && !usersQ.data}
+        error={usersQ.error}
+        errorTitle="Couldn't load users"
+        onReset={() => void usersQ.refetch()}
+      >
         <DataTableCard>
           <DataTableToolbar
             search={search.search}
@@ -57,7 +56,7 @@ export function UsersView() {
             onResetFilters={resetFilters}
           />
         </DataTableCard>
-      )}
+      </AsyncBoundary>
     </main>
   );
 }

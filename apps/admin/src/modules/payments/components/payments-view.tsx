@@ -3,7 +3,7 @@ import { Button } from "@journeyhome/ui/components/button";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Download } from "lucide-react";
 import { useState } from "react";
-import { ComponentErrorState } from "@/components/async-boundary";
+import { AsyncBoundary } from "@/components/async-boundary";
 import { DataTableCard } from "@/components/data-table/data-table";
 import {
   DataTableFilter,
@@ -77,7 +77,11 @@ export function PaymentsView() {
       />
 
       {paymentsQ.isPending ? (
-        <KpiRowSkeleton count={3} />
+        <KpiRowSkeleton
+          count={3}
+          className="grid gap-4 sm:grid-cols-3"
+          tones={[undefined, "due"]}
+        />
       ) : (
         <section aria-label="Totals" className="grid gap-4 sm:grid-cols-3">
           <KpiCard
@@ -100,13 +104,12 @@ export function PaymentsView() {
         </section>
       )}
 
-      {paymentsQ.isError && !paymentsQ.data ? (
-        <ComponentErrorState
-          title="Couldn't load payments"
-          error={paymentsQ.error}
-          onRetry={() => void paymentsQ.refetch()}
-        />
-      ) : (
+      <AsyncBoundary
+        isError={paymentsQ.isError && !paymentsQ.data}
+        error={paymentsQ.error}
+        errorTitle="Couldn't load payments"
+        onReset={() => void paymentsQ.refetch()}
+      >
         <DataTableCard>
           <DataTableToolbar
             search={search.search}
@@ -150,7 +153,7 @@ export function PaymentsView() {
             onSelect={setSelected}
           />
         </DataTableCard>
-      )}
+      </AsyncBoundary>
 
       <PaymentDetailsSheet
         payment={selected}

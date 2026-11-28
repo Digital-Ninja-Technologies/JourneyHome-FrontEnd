@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@journeyhome/ui/components/select";
+import { Skeleton } from "@journeyhome/ui/components/skeleton";
 import { cn } from "@journeyhome/ui/lib/utils";
 import * as React from "react";
 import { PAGE_SIZES } from "@/lib/search-schemas";
@@ -29,6 +30,8 @@ export interface DataTablePaginationProps {
   /** Noun for the count, e.g. "payment" → "payments". */
   noun?: [singular: string, plural: string];
   pageSizes?: readonly number[];
+  /** First load: hide the count rather than claim "0 of 0". */
+  isLoading?: boolean;
 }
 
 /** Footer: result count (left) · rows per page + pager (right). */
@@ -41,6 +44,7 @@ export function DataTablePagination({
   onPageSizeChange,
   noun = ["record", "records"],
   pageSizes = PAGE_SIZES,
+  isLoading = false,
 }: DataTablePaginationProps) {
   const pageCount = Math.max(1, rawPageCount);
   const currentPage = Math.min(pageIndex + 1, pageCount);
@@ -53,17 +57,21 @@ export function DataTablePagination({
 
   return (
     <div className="flex flex-col gap-3 border-t border-border/60 bg-muted/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-xs text-muted-foreground" aria-live="polite">
-        Showing{" "}
-        <span className="font-semibold tabular-nums text-foreground">
-          {firstRow}–{lastRow}
-        </span>{" "}
-        of{" "}
-        <span className="font-semibold tabular-nums text-foreground">
-          {totalRows.toLocaleString()}
-        </span>{" "}
-        {totalRows === 1 ? noun[0] : noun[1]}
-      </p>
+      {isLoading ? (
+        <Skeleton className="h-4 w-36 rounded" />
+      ) : (
+        <p className="text-xs text-muted-foreground" aria-live="polite">
+          Showing{" "}
+          <span className="font-semibold tabular-nums text-foreground">
+            {firstRow}–{lastRow}
+          </span>{" "}
+          of{" "}
+          <span className="font-semibold tabular-nums text-foreground">
+            {totalRows.toLocaleString()}
+          </span>{" "}
+          {totalRows === 1 ? noun[0] : noun[1]}
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 sm:justify-end">
         {totalRows > pageSizes[0] && (

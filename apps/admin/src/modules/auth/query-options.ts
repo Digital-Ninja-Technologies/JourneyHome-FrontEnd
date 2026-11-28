@@ -1,4 +1,8 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useQuery,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { fetchMe, fetchSession } from "./api";
 
 export function sessionQueryOptions() {
@@ -31,4 +35,8 @@ export const meQueryOptions = () =>
 
 export function useMe() {
   return useQuery(meQueryOptions());
+}
+
+export function useSuspenseMe() {
+  return useSuspenseQuery(meQueryOptions());
 }

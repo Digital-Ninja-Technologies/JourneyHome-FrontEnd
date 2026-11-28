@@ -35,6 +35,8 @@ export interface DataTableProps<
   isLoading?: boolean;
   /** Rows shown while loading. Defaults to the page size. */
   skeletonRows?: number;
+  /** Placeholder shape per column, in column order, so loading rows match real ones. */
+  skeleton?: readonly CellSkeleton[];
   onRowClick?: (row: TData) => void;
   hasActiveFilters?: boolean;
   onResetFilters?: () => void;
@@ -47,6 +49,62 @@ export interface DataTableProps<
 type SortableColumn = { getIsSorted?: () => false | "asc" | "desc" };
 
 /**
+ * What a cell looks like while loading:
+ * - `text`: one short value (a date, a count, a package name)
+ * - `wide`: one long value (a message, a venue, an event)
+ * - `mono`: a payment reference
+ * - `twoLine`: a name over an email or detail
+ * - `avatar`: initials circle beside a `twoLine`
+ * - `pill`: a status pill
+ * - `action`: a trailing link such as "View"
+ * - `none`: nothing (e.g. controls that only show on hover)
+ */
+export type CellSkeleton =
+  | "text"
+  | "wide"
+  | "mono"
+  | "twoLine"
+  | "avatar"
+  | "pill"
+  | "action"
+  | "none";
+
+function TwoLineSkeleton() {
+  return (
+    <div className="flex flex-col gap-1.5 py-1">
+      <Skeleton className="h-3.5 w-24 rounded" />
+      <Skeleton className="h-3 w-32 rounded" />
+    </div>
+  );
+}
+
+function SkeletonCell({ kind }: { kind: CellSkeleton }) {
+  switch (kind) {
+    case "none":
+      return null;
+    case "twoLine":
+      return <TwoLineSkeleton />;
+    case "avatar":
+      return (
+        <div className="flex items-center gap-3">
+          <Skeleton className="size-8 shrink-0 rounded-full" />
+          <TwoLineSkeleton />
+        </div>
+      );
+    case "pill":
+      return <Skeleton className="h-5 w-24 rounded-full" />;
+    case "action":
+      return <Skeleton className="ml-auto h-3.5 w-10 rounded" />;
+    case "mono":
+      return <Skeleton className="h-3.5 w-28 rounded" />;
+    case "wide":
+      return <Skeleton className="h-3.5 w-56 max-w-full rounded" />;
+    default:
+      return <Skeleton className="h-3.5 w-20 rounded" />;
+  }
+}
+
+/**
  * Table body for a TanStack table: header row, skeleton rows while loading,
  * an empty state, and clickable rows. Toolbar and pagination sit around it.
  */
@@ -57,6 +115,7 @@ export function DataTable<
   table,
   isLoading = false,
   skeletonRows = 8,
+  skeleton,
   onRowClick,
   hasActiveFilters = false,
   onResetFilters,
@@ -105,17 +164,8 @@ export function DataTable<
               <TableRow key={r} className="border-border/60">
                 {Array.from({ length: columnCount }).map((_, c) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: skeleton cells
-                  <TableCell key={c} className="py-3">
-                    <Skeleton
-                      className={cn(
-                        "h-4 rounded-md",
-                        c === 0
-                          ? "w-28"
-                          : c === columnCount - 1
-                            ? "ml-auto w-12"
-                            : "w-20",
-                      )}
-                    />
+                  <TableCell key={c} className="py-2.5">
+                    <SkeletonCell kind={skeleton?.[c] ?? "text"} />
                   </TableCell>
                 ))}
               </TableRow>

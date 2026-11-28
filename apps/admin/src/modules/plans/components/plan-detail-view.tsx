@@ -3,7 +3,11 @@ import { AsyncBoundary } from "@/components/async-boundary";
 import { DetailGrid, DetailItem } from "@/components/detail-item";
 import { PageHeader } from "@/components/page-header";
 import { SectionCard } from "@/components/section-card";
-import { DetailViewSkeleton } from "@/components/skeletons";
+import {
+  ListRowsSkeleton,
+  PlanDetailSkeleton,
+  TextSkeleton,
+} from "@/components/skeletons";
 import { PlanStatusPill, RequestStatusPill } from "@/components/status-pill";
 import {
   ageFrom,
@@ -12,34 +16,25 @@ import {
   formatMoney,
   formatMonthYear,
 } from "@/lib/format";
-import { useServiceRequests } from "@/modules/service-requests/query-options";
-import { useOwnerSummary, usePlan } from "../query-options";
+import { useSuspenseServiceRequests } from "@/modules/service-requests/query-options";
+import { useOwnerSummary, useSuspensePlan } from "../query-options";
 import { PlanStatusCard } from "./plan-status-card";
 
 export function PlanDetailView() {
-  const { id } = useParams({ from: "/_protected/plans/$id" });
-  const planQ = usePlan(id);
-
   return (
     <AsyncBoundary
-      isLoading={planQ.isPending}
-      isError={planQ.isError}
-      error={planQ.error}
-      onReset={() => void planQ.refetch()}
-      loadingFallback={<DetailViewSkeleton />}
+      errorTitle="Couldn't load this plan"
+      loadingFallback={<PlanDetailSkeleton />}
     >
-      {planQ.data && <PlanDetail plan={planQ.data} />}
+      <PlanDetail />
     </AsyncBoundary>
   );
 }
 
-function PlanDetail({
-  plan,
-}: {
-  plan: NonNullable<ReturnType<typeof usePlan>["data"]>;
-}) {
+function PlanDetail() {
+  const { id } = useParams({ from: "/_protected/plans/$id" });
+  const { data: plan } = useSuspensePlan(id);
   const ownerQ = useOwnerSummary(plan.owner);
-  const requestsQ = useServiceRequests({ planId: plan._id, limit: 5 });
   const person = plan.coveredPerson;
   const money = (n: number) => formatMoney(n, plan.currency);
   const owner = ownerQ.data;
@@ -70,7 +65,7 @@ function PlanDetail({
                     </span>
                   </Link>
                 ) : ownerQ.isPending ? (
-                  "Loading…"
+                  <TextSkeleton className="h-9 w-40" />
                 ) : undefined}
               </DetailItem>
               <DetailItem label="Package">
@@ -116,31 +111,41 @@ function PlanDetail({
         <div className="flex flex-col gap-6">
           <PlanStatusCard plan={plan} />
           <SectionCard title="Service requests">
-            {requestsQ.isPending ? (
-              <p className="text-sm text-muted-foreground">Loading…</p>
-            ) : !requestsQ.data?.items.length ? (
-              <p className="text-sm text-muted-foreground">
-                No service has been requested on this plan.
-              </p>
-            ) : (
-              <ul className="flex flex-col divide-y divide-border">
-                {requestsQ.data.items.map((r) => (
-                  <li key={r._id}>
-                    <Link
-                      to="/service-requests/$id"
-                      params={{ id: r._id }}
-                      className="flex items-center justify-between gap-3 py-3 text-sm hover:underline"
-                    >
-                      <span>Requested {formatDate(r.createdAt)}</span>
-                      <RequestStatusPill status={r.status} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <AsyncBoundary
+              errorTitle="Couldn't load service requests"
+              loadingFallback={<ListRowsSkeleton rows={2} />}
+            >
+              <PlanRequests planId={plan._id} />
+            </AsyncBoundary>
           </SectionCard>
         </div>
       </div>
     </main>
+  );
+}
+
+function PlanRequests({ planId }: { planId: string }) {
+  const { data } = useSuspenseServiceRequests({ planId, limit: 5 });
+  if (!data.items.length)
+    return (
+      <p className="text-sm text-muted-foreground">
+        No service has been requested on this plan.
+      </p>
+    );
+  return (
+    <ul className="flex flex-col divide-y divide-border">
+      {data.items.map((r) => (
+        <li key={r._id}>
+          <Link
+            to="/service-requests/$id"
+            params={{ id: r._id }}
+            className="flex items-center justify-between gap-3 py-3 text-sm hover:underline"
+          >
+            <span>Requested {formatDate(r.createdAt)}</span>
+            <RequestStatusPill status={r.status} />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

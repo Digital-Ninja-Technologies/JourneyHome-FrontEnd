@@ -136,6 +136,17 @@ export function ServiceRequestsTable({
       <DataTable
         table={table}
         isLoading={isLoading}
+        skeleton={
+          [
+            "twoLine",
+            "twoLine",
+            "text",
+            "wide",
+            "text",
+            "pill",
+            "action",
+          ] as const
+        }
         minWidth={820}
         onRowClick={(r) =>
           navigate({ to: "/service-requests/$id", params: { id: r._id } })
@@ -150,6 +161,7 @@ export function ServiceRequestsTable({
       />
       <DataTablePagination
         {...paginationProps}
+        isLoading={isLoading}
         noun={["request", "requests"]}
       />
     </>

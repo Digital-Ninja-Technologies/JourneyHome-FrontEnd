@@ -1,4 +1,8 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useQuery,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { fetchAdmins } from "./api";
 
 export const adminsQueryOptions = () =>
@@ -10,4 +14,8 @@ export const adminsQueryOptions = () =>
 
 export function useAdmins({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({ ...adminsQueryOptions(), enabled });
+}
+
+export function useSuspenseAdmins() {
+  return useSuspenseQuery(adminsQueryOptions());
 }
