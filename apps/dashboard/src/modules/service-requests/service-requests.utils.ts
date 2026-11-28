@@ -10,13 +10,15 @@ import type { Notice } from "@/modules/plans/plans.utils";
 
 export const DOC_LABEL: Record<DocumentType, string> = {
   Death_Certificate: "Death certificate",
+  Poster: "Burial poster",
   Valid_Identification: "Valid ID of the deceased",
   Other_Proof: "Other proof",
 };
 
-/** The two documents the request form asks for. */
+/** The documents the request form asks for, in display and upload order. */
 export const REQUIRED_DOCS: DocumentType[] = [
   "Death_Certificate",
+  "Poster",
   "Valid_Identification",
 ];
 

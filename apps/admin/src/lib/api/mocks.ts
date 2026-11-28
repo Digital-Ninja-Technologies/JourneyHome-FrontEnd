@@ -376,7 +376,11 @@ function seed(): Db {
     ([planIndex, status, docs, submitted], i) => {
       const plan = plans[planIndex];
       const id = `req_${i + 1}`;
-      const types = ["Death_Certificate", "Valid_Identification"] as const;
+      const types = [
+        "Death_Certificate",
+        "Valid_Identification",
+        "Poster",
+      ] as const;
       return {
         _id: id,
         owner: plan.owner,

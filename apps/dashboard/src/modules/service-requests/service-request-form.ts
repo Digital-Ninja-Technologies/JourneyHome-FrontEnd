@@ -31,7 +31,7 @@ export const serviceRequestSchema = z
         const d = parseDay(v);
         return d === null || d.getTime() >= startOfToday().getTime();
       }, "Service date can't be in the past"),
-    state: z.string().trim().min(1, "Select a state"),
+    state: z.string().trim().min(1, "Select the burial state"),
     venue: z.string().trim().min(3, "Enter the venue (at least 3 characters)"),
     contactPerson: z
       .string()
@@ -48,6 +48,7 @@ export const serviceRequestSchema = z
     additionalInformation: z.string().trim(),
     documents: z.object({
       Death_Certificate: requiredFile("Please upload the death certificate."),
+      Poster: requiredFile("Please upload the burial poster."),
       Valid_Identification: requiredFile(
         "Please upload the valid ID of the deceased.",
       ),

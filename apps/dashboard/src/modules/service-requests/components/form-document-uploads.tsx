@@ -9,7 +9,7 @@ import {
 } from "@/modules/service-requests/service-requests.utils";
 import { FileUploadArea } from "@/modules/storage/components/file-upload-area";
 
-type DocField = "Death_Certificate" | "Valid_Identification";
+type DocField = "Death_Certificate" | "Poster" | "Valid_Identification";
 
 function FormDocumentUpload({
   control,
@@ -62,18 +62,20 @@ export function FormDocumentUploads({
   disabled: boolean;
 }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      {(["Death_Certificate", "Valid_Identification"] as const).map((type) => (
-        <FormDocumentUpload
-          key={type}
-          control={control}
-          type={type}
-          uploaded={uploaded.includes(type)}
-          isUploading={uploadingType === type}
-          progress={progress}
-          disabled={disabled}
-        />
-      ))}
+    <div className="grid gap-4 md:grid-cols-3">
+      {(["Death_Certificate", "Poster", "Valid_Identification"] as const).map(
+        (type) => (
+          <FormDocumentUpload
+            key={type}
+            control={control}
+            type={type}
+            uploaded={uploaded.includes(type)}
+            isUploading={uploadingType === type}
+            progress={progress}
+            disabled={disabled}
+          />
+        ),
+      )}
     </div>
   );
 }
