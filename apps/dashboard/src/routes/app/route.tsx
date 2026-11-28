@@ -3,12 +3,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@journeyhome/ui/components/sidebar";
-import {
-  createFileRoute,
-  Link,
-  Outlet,
-  redirect,
-} from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { CatchBoundary } from "@/components/catch-boundary";
 import { AppSidebar } from "@/components/layout/app-sidebar";

@@ -1,8 +1,8 @@
 import { RouteProgress } from "@journeyhome/ui/components/route-progress";
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
-import { Loader2 } from "lucide-react";
 import { CatchBoundary } from "@/components/catch-boundary";
+import { Loader2 } from "lucide-react";
 
 export interface RouterContext {
   queryClient: QueryClient;
