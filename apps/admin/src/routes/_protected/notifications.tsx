@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { preload } from "@/lib/query/preload";
 import { notificationsSearchSchema } from "@/lib/search-schemas";
 import { NotificationsView } from "@/modules/notifications/components/notifications-view";
 import {
@@ -8,9 +9,16 @@ import {
 
 export const Route = createFileRoute("/_protected/notifications")({
   validateSearch: notificationsSearchSchema,
-  loaderDeps: ({ search }) => search,
+  // Only the params the query uses, so other search changes don't reload.
+  loaderDeps: ({ search: { page, limit, search, status } }) => ({
+    page,
+    limit,
+    search,
+    status,
+  }),
   loader: ({ context, deps }) => {
-    void context.queryClient.prefetchQuery(
+    preload(
+      context.queryClient,
       adminNotificationsQueryOptions(adminNotificationParams(deps)),
     );
   },

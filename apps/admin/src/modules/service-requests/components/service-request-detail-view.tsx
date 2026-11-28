@@ -19,8 +19,11 @@ import { RequestDocuments } from "./request-documents";
 import { RequestTimeline } from "./request-timeline";
 
 export function ServiceRequestDetailView() {
+  // A new record gets a fresh boundary, so an error on one doesn't stick.
+  const { id } = useParams({ from: "/_protected/service-requests/$id" });
   return (
     <AsyncBoundary
+      key={id}
       errorTitle="Couldn't load this request"
       loadingFallback={<RequestDetailSkeleton />}
     >

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { preload } from "@/lib/query/preload";
 import { auditLogSearchSchema } from "@/lib/search-schemas";
 import { AuditLogView } from "@/modules/audit-log/components/audit-log-view";
 import {
@@ -8,11 +9,12 @@ import {
 
 export const Route = createFileRoute("/_protected/audit-log")({
   validateSearch: auditLogSearchSchema,
-  loaderDeps: ({ search }) => search,
+  // Only the params the query uses, so other search changes don't reload.
+  loaderDeps: ({
+    search: { page, limit, action, resourceType, from, to },
+  }) => ({ page, limit, action, resourceType, from, to }),
   loader: ({ context, deps }) => {
-    void context.queryClient.prefetchQuery(
-      auditLogsQueryOptions(auditLogParams(deps)),
-    );
+    preload(context.queryClient, auditLogsQueryOptions(auditLogParams(deps)));
   },
   component: AuditLogView,
 });

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { preload } from "@/lib/query/preload";
 import { DashboardView } from "@/modules/dashboard/components/dashboard-view";
 import { paymentsQueryOptions } from "@/modules/payments/query-options";
 import {
@@ -8,9 +9,9 @@ import {
 
 export const Route = createFileRoute("/app/")({
   loader: ({ context: { queryClient, user } }) => {
-    void queryClient.prefetchQuery(plansQueryOptions(undefined, user.id));
-    void queryClient.prefetchQuery(paymentsQueryOptions(undefined, user.id));
-    void queryClient.prefetchQuery(plansDashboardSummaryQueryOptions(user.id));
+    preload(queryClient, plansQueryOptions(undefined, user.id));
+    preload(queryClient, paymentsQueryOptions(undefined, user.id));
+    preload(queryClient, plansDashboardSummaryQueryOptions(user.id));
   },
   component: DashboardView,
 });

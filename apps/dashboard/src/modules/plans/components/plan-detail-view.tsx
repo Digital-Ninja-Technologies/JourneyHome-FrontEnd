@@ -53,8 +53,11 @@ function Detail({
 }
 
 export function PlanDetailView() {
+  // A new record gets a fresh boundary, so an error on one doesn't stick.
+  const { id } = useParams({ from: "/app/plans/$id" });
   return (
     <AsyncBoundary
+      key={id}
       loadingFallback={<PlanDetailSkeleton />}
       errorFallback={({ error, resetErrorBoundary }) => (
         <PlanLoadError error={error} onRetry={resetErrorBoundary} />

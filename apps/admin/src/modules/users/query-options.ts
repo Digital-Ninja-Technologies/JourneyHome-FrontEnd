@@ -42,15 +42,19 @@ function useCachedUserRow(id: string): AdminUserListItem | undefined {
 export function useUserSummary(id: string): {
   user: (UserSummary & Partial<AdminUserListItem>) | null;
   isPending: boolean;
+  /** Both lookups failed, so "no plans yet" can't be told apart from an error. */
+  isError: boolean;
 } {
   const cached = useCachedUserRow(id);
   const fromPlans = useOwnerSummary(id);
   const fromRequests = useServiceRequests({ ownerId: id, limit: 1 });
   const owner = fromPlans.data ?? fromRequests.data?.items[0]?.owner ?? null;
 
-  if (cached) return { user: { ...owner, ...cached }, isPending: false };
+  if (cached)
+    return { user: { ...owner, ...cached }, isPending: false, isError: false };
   return {
     user: owner,
     isPending: fromPlans.isPending || fromRequests.isPending,
+    isError: !owner && (fromPlans.isError || fromRequests.isError),
   };
 }

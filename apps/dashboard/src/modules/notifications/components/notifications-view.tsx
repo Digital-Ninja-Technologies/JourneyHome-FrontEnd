@@ -137,6 +137,7 @@ export function NotificationsView() {
         isError={notesQ.isError}
         error={notesQ.error}
         onReset={() => void notesQ.refetch()}
+        errorTitle="Couldn't load your notifications"
         loadingFallback={<NotificationsListSkeleton count={4} />}
       >
         {notes.length === 0 ? (
