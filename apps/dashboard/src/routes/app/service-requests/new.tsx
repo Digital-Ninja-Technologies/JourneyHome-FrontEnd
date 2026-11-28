@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { preload } from "@/lib/query/preload";
 import { planSearchSchema } from "@/lib/search-schemas";
 import { plansQueryOptions } from "@/modules/plans/query-options";
 import { RequestServiceView } from "@/modules/service-requests/components/request-service-view";
@@ -6,7 +7,7 @@ import { RequestServiceView } from "@/modules/service-requests/components/reques
 export const Route = createFileRoute("/app/service-requests/new")({
   validateSearch: planSearchSchema,
   loader: ({ context: { queryClient, user } }) => {
-    void queryClient.prefetchQuery(plansQueryOptions(undefined, user.id));
+    preload(queryClient, plansQueryOptions(undefined, user.id));
   },
   component: RequestServiceView,
 });

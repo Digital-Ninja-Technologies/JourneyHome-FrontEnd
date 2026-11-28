@@ -83,7 +83,10 @@ function SignupLayout() {
           <Logo />
         </a>
         {exitTo ? (
-          <Link to={exitTo} className="text-[13px] font-semibold text-muted-foreground">
+          <Link
+            to={exitTo}
+            className="text-[13px] font-semibold text-muted-foreground"
+          >
             Exit setup
           </Link>
         ) : (

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { preload } from "@/lib/query/preload";
 import { plansQueryOptions } from "@/modules/plans/query-options";
 import { serviceRequestsQueryOptions } from "@/modules/service-requests/query-options";
 import {
@@ -9,10 +10,12 @@ import {
 
 export const Route = createFileRoute("/_protected/users/$id")({
   loader: ({ context: { queryClient }, params: { id } }) => {
-    void queryClient.prefetchQuery(
+    preload(
+      queryClient,
       plansQueryOptions({ ownerId: id, limit: USER_PLANS_LIMIT }),
     );
-    void queryClient.prefetchQuery(
+    preload(
+      queryClient,
       serviceRequestsQueryOptions({ ownerId: id, limit: USER_REQUESTS_LIMIT }),
     );
   },
