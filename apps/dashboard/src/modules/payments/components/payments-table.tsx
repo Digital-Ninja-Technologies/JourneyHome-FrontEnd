@@ -648,17 +648,21 @@ export function PaymentsTable({
 
         {/* Footer: result count (left) · rows per page + pager (right) */}
         <div className="flex flex-col gap-3 border-t border-border/60 bg-muted/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-muted-foreground" aria-live="polite">
-            Showing{" "}
-            <span className="font-semibold text-foreground tabular-nums">
-              {firstRow}–{lastRow}
-            </span>{" "}
-            of{" "}
-            <span className="font-semibold text-foreground tabular-nums">
-              {totalRows}
-            </span>{" "}
-            {totalRows === 1 ? "payment" : "payments"}
-          </p>
+          {isLoading ? (
+            <Skeleton className="h-4 w-36 rounded" />
+          ) : (
+            <p className="text-xs text-muted-foreground" aria-live="polite">
+              Showing{" "}
+              <span className="font-semibold text-foreground tabular-nums">
+                {firstRow}–{lastRow}
+              </span>{" "}
+              of{" "}
+              <span className="font-semibold text-foreground tabular-nums">
+                {totalRows}
+              </span>{" "}
+              {totalRows === 1 ? "payment" : "payments"}
+            </p>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 sm:justify-end">
             {totalRows > PAGE_SIZES[0] && (

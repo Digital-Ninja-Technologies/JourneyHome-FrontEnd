@@ -247,7 +247,12 @@ export async function mockRequest(
         ...u,
         ...read(`jh_mock:profile:${u.id}`, {}),
         createdAt: since,
-        preferences: { ...DEFAULT_PREFS, ...read(`jh_mock:prefs:${u.id}`, {}) },
+        updatedAt: since,
+        // Same shape as the API (`notificationPreferences`, documented under GET /auth/me).
+        notificationPreferences: {
+          ...DEFAULT_PREFS,
+          ...read(`jh_mock:prefs:${u.id}`, {}),
+        },
       };
     },
     "PATCH /auth/me": () => {

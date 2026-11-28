@@ -9,8 +9,8 @@ import {
 } from "@/components/async-boundary";
 import { Pill } from "@/components/status-pill";
 import { formatDay } from "@/lib/format";
-import { usePlans } from "@/modules/plans/query-options";
-import { useServiceRequests } from "@/modules/service-requests/query-options";
+import { usePlans, useSuspensePlans } from "@/modules/plans/query-options";
+import { useSuspenseServiceRequests } from "@/modules/service-requests/query-options";
 import {
   canUploadDocuments,
   documentsSummary,
@@ -135,17 +135,62 @@ function PastRequest({ req, plan }: { req: ServiceRequest; plan?: Plan }) {
   );
 }
 
-export function ServiceRequestsView() {
-  const reqQ = useServiceRequests();
-  const plansQ = usePlans();
-  const plans = new Map((plansQ.data ?? []).map((p) => [p._id, p]));
-  const requests = [...(reqQ.data ?? [])].sort(
+/** Requests in progress, then past ones. A request's state depends on its plan. */
+function RequestList() {
+  const { data: allRequests } = useSuspenseServiceRequests();
+  const { data: allPlans } = useSuspensePlans();
+  const plans = new Map(allPlans.map((p) => [p._id, p]));
+  const requests = [...allRequests].sort(
     (a, b) => +new Date(b.createdAt) - +new Date(a.createdAt),
   );
   const closed = (r: ServiceRequest) =>
     requestState(r, plans.get(r.plan)).closed;
   const active = requests.filter((r) => !closed(r));
   const past = requests.filter(closed);
+  const canRequest = allPlans.some((p) => ELIGIBLE_PLAN.has(p.status));
+
+  return requests.length === 0 ? (
+    <div className="rounded-3xl border border-dashed border-foreground/30 p-8">
+      <div className="font-serif text-2xl">No service requests yet</div>
+      <p className="mt-1 max-w-lg text-sm text-muted-foreground">
+        {canRequest
+          ? "When the time comes, submit a request and we'll take care of the rest."
+          : "A service can be requested once you have an active plan."}
+      </p>
+      {!canRequest && (
+        <Link
+          to="/app/plans"
+          className="mt-3 inline-block text-sm font-bold text-link underline"
+        >
+          Go to my plans
+        </Link>
+      )}
+    </div>
+  ) : (
+    <div className="flex flex-col gap-8">
+      {active.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <h2 className="font-serif text-[28px] font-normal">In progress</h2>
+          {active.map((r) => (
+            <ActiveRequest key={r._id} req={r} plan={plans.get(r.plan)} />
+          ))}
+        </section>
+      )}
+      {past.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <h2 className="font-serif text-[28px] font-normal">Past requests</h2>
+          {past.map((r) => (
+            <PastRequest key={r._id} req={r} plan={plans.get(r.plan)} />
+          ))}
+        </section>
+      )}
+    </div>
+  );
+}
+
+export function ServiceRequestsView() {
+  // Only enables "Request service"; the list below waits for plans itself.
+  const plansQ = usePlans();
   const canRequest = (plansQ.data ?? []).some((p) =>
     ELIGIBLE_PLAN.has(p.status),
   );
@@ -184,53 +229,10 @@ export function ServiceRequestsView() {
       </header>
 
       <AsyncBoundary
-        isLoading={reqQ.isPending}
-        isError={reqQ.isError}
-        error={reqQ.error}
-        onReset={() => void reqQ.refetch()}
-        loadingFallback={<ServiceRequestsListSkeleton count={3} />}
+        errorTitle="Couldn't load your service requests"
+        loadingFallback={<ServiceRequestsListSkeleton count={1} />}
       >
-        {requests.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-foreground/30 p-8">
-            <div className="font-serif text-2xl">No service requests yet</div>
-            <p className="mt-1 max-w-lg text-sm text-muted-foreground">
-              {canRequest
-                ? "When the time comes, submit a request and we'll take care of the rest."
-                : "A service can be requested once you have an active plan."}
-            </p>
-            {!canRequest && (
-              <Link
-                to="/app/plans"
-                className="mt-3 inline-block text-sm font-bold text-link underline"
-              >
-                Go to my plans
-              </Link>
-            )}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-8">
-            {active.length > 0 && (
-              <section className="flex flex-col gap-4">
-                <h2 className="font-serif text-[28px] font-normal">
-                  In progress
-                </h2>
-                {active.map((r) => (
-                  <ActiveRequest key={r._id} req={r} plan={plans.get(r.plan)} />
-                ))}
-              </section>
-            )}
-            {past.length > 0 && (
-              <section className="flex flex-col gap-4">
-                <h2 className="font-serif text-[28px] font-normal">
-                  Past requests
-                </h2>
-                {past.map((r) => (
-                  <PastRequest key={r._id} req={r} plan={plans.get(r.plan)} />
-                ))}
-              </section>
-            )}
-          </div>
-        )}
+        <RequestList />
       </AsyncBoundary>
 
       <section className="flex flex-col gap-4">

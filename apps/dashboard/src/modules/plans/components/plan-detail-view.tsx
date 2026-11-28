@@ -17,7 +17,7 @@ import {
   formatMoney,
   formatMonthYear,
 } from "@/lib/format";
-import { usePayments } from "@/modules/payments/query-options";
+import { useSuspensePayments } from "@/modules/payments/query-options";
 import {
   canPayNow,
   contributionCount,
@@ -26,7 +26,7 @@ import {
   planNotice,
   startedLabel,
 } from "@/modules/plans/plans.utils";
-import { usePlan } from "@/modules/plans/query-options";
+import { useSuspensePlan } from "@/modules/plans/query-options";
 import { useServiceRequests } from "@/modules/service-requests/query-options";
 import {
   activeRequestFor,
@@ -53,47 +53,60 @@ function Detail({
 }
 
 export function PlanDetailView() {
-  const { id } = useParams({ from: "/app/plans/$id" });
-  const planQ = usePlan(id);
-  const paymentsQ = usePayments();
-  const requestsQ = useServiceRequests();
-  const plan = planQ.data;
+  return (
+    <AsyncBoundary
+      loadingFallback={<PlanDetailSkeleton />}
+      errorFallback={({ error, resetErrorBoundary }) => (
+        <PlanLoadError error={error} onRetry={resetErrorBoundary} />
+      )}
+    >
+      <PlanDetail />
+    </AsyncBoundary>
+  );
+}
 
-  if (planQ.isPending) return <PlanDetailSkeleton />;
-  if (planQ.isError || !plan) {
-    const missing =
-      planQ.error instanceof ApiError &&
-      (planQ.error.status === 404 || planQ.error.status === 400);
-    return (
-      <main className="flex flex-1 flex-col items-start gap-3 max-w-4xl">
-        <h1 className="font-serif text-4xl">
-          {missing ? "We couldn’t find that plan" : "Something went wrong"}
-        </h1>
-        <p className="text-muted-foreground">
-          {missing
-            ? "It may have been removed, or it belongs to a different account."
-            : planQ.error?.message}
-        </p>
-        <div className="flex gap-4 text-sm font-bold">
-          {!missing && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void planQ.refetch()}
-            >
-              Try again
-            </Button>
-          )}
-          <Link
-            to="/app/plans"
-            className={cn(buttonVariants({ variant: "link", size: "sm" }))}
-          >
-            Back to my plans
-          </Link>
-        </div>
-      </main>
-    );
-  }
+function PlanLoadError({
+  error,
+  onRetry,
+}: {
+  error: unknown;
+  onRetry: () => void;
+}) {
+  const missing =
+    error instanceof ApiError && (error.status === 404 || error.status === 400);
+  return (
+    <main className="flex flex-1 flex-col items-start gap-3 max-w-4xl">
+      <h1 className="font-serif text-4xl">
+        {missing ? "We couldn’t find that plan" : "Something went wrong"}
+      </h1>
+      <p className="text-muted-foreground">
+        {missing
+          ? "It may have been removed, or it belongs to a different account."
+          : error instanceof Error
+            ? error.message
+            : undefined}
+      </p>
+      <div className="flex gap-4 text-sm font-bold">
+        {!missing && (
+          <Button variant="outline" size="sm" onClick={onRetry}>
+            Try again
+          </Button>
+        )}
+        <Link
+          to="/app/plans"
+          className={cn(buttonVariants({ variant: "link", size: "sm" }))}
+        >
+          Back to my plans
+        </Link>
+      </div>
+    </main>
+  );
+}
+
+function PlanDetail() {
+  const { id } = useParams({ from: "/app/plans/$id" });
+  const { data: plan } = useSuspensePlan(id);
+  const requestsQ = useServiceRequests();
 
   const [first, ...rest] = plan.coveredPerson.fullName.split(" ");
   const money = (n: number) => formatMoney(n, plan.currency);
@@ -102,9 +115,6 @@ export function PlanDetailView() {
     serviceNotice(plan, activeRequestFor(plan._id, requestsQ.data)) ??
     planNotice(plan);
   const person = plan.coveredPerson;
-  const history = (paymentsQ.data ?? []).filter(
-    (p) => p.plan === plan._id && p.status !== "Pending",
-  );
   const canPay = canPayNow(plan);
 
   return (
@@ -231,59 +241,11 @@ export function PlanDetailView() {
           </Link>
         </div>
         <AsyncBoundary
-          isLoading={paymentsQ.isPending}
-          isError={paymentsQ.isError}
-          error={paymentsQ.error}
-          onReset={() => void paymentsQ.refetch()}
-          loadingFallback={<RecentPaymentsSkeleton />}
+          errorTitle="Couldn't load this plan's payments"
+          loadingFallback={<RecentPaymentsSkeleton rows={2} />}
         >
-          {paymentsQ.isSuccess && history.length === 0 && (
-            <p className="py-4 text-sm text-muted-foreground">
-              No payments on this plan yet.
-            </p>
-          )}
+          <PlanPayments planId={plan._id} />
         </AsyncBoundary>
-        {history.slice(0, 3).map((pay) => (
-          <div
-            key={pay._id}
-            className="flex items-center justify-between border-t border-border py-4"
-          >
-            <div className="text-sm text-muted-foreground">
-              {formatDay(pay.processedAt ?? pay.createdAt)}{" "}
-              {new Date(pay.processedAt ?? pay.createdAt).getFullYear()} ·{" "}
-              {pay.purpose === "initial_contribution"
-                ? "First contribution"
-                : "Monthly contribution"}
-            </div>
-            <div className="text-right">
-              <div className="text-sm font-bold">
-                {formatMoney(pay.amount, pay.currency)}
-              </div>
-              <div
-                className={cn(
-                  "text-xs font-semibold",
-                  PAYMENT_TEXT[pay.status],
-                )}
-              >
-                {pay.status}
-              </div>
-            </div>
-          </div>
-        ))}
-        {history.length > 3 && (
-          <div className="border-t border-border pt-4 text-center text-sm">
-            <Link
-              to="/app/payments"
-              search={{ plan: plan._id }}
-              className={cn(
-                buttonVariants({ variant: "link", size: "sm" }),
-                "font-semibold text-link",
-              )}
-            >
-              View full history
-            </Link>
-          </div>
-        )}
       </section>
 
       <div className="flex items-start gap-3 rounded-2xl bg-cream px-5 py-4 text-[13px] leading-relaxed text-status-due">
@@ -300,3 +262,58 @@ export function PlanDetailView() {
   );
 }
 export default PlanDetailView;
+
+function PlanPayments({ planId }: { planId: string }) {
+  const { data: payments } = useSuspensePayments();
+  const history = payments.filter(
+    (p) => p.plan === planId && p.status !== "Pending",
+  );
+  if (history.length === 0)
+    return (
+      <p className="py-4 text-sm text-muted-foreground">
+        No payments on this plan yet.
+      </p>
+    );
+  return (
+    <>
+      {history.slice(0, 3).map((pay) => (
+        <div
+          key={pay._id}
+          className="flex items-center justify-between border-t border-border py-4"
+        >
+          <div className="text-sm text-muted-foreground">
+            {formatDay(pay.processedAt ?? pay.createdAt)}{" "}
+            {new Date(pay.processedAt ?? pay.createdAt).getFullYear()} ·{" "}
+            {pay.purpose === "initial_contribution"
+              ? "First contribution"
+              : "Monthly contribution"}
+          </div>
+          <div className="text-right">
+            <div className="text-sm font-bold">
+              {formatMoney(pay.amount, pay.currency)}
+            </div>
+            <div
+              className={cn("text-xs font-semibold", PAYMENT_TEXT[pay.status])}
+            >
+              {pay.status}
+            </div>
+          </div>
+        </div>
+      ))}
+      {history.length > 3 && (
+        <div className="border-t border-border pt-4 text-center text-sm">
+          <Link
+            to="/app/payments"
+            search={{ plan: planId }}
+            className={cn(
+              buttonVariants({ variant: "link", size: "sm" }),
+              "font-semibold text-link",
+            )}
+          >
+            View full history
+          </Link>
+        </div>
+      )}
+    </>
+  );
+}

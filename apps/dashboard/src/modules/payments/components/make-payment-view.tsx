@@ -2,7 +2,11 @@ import type { Plan } from "@journeyhome/schemas";
 import { Button } from "@journeyhome/ui/components/button";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ShieldCheck } from "lucide-react";
-import { MakePaymentSkeleton } from "@/components/skeletons";
+import {
+  AsyncBoundary,
+  ComponentErrorState,
+} from "@/components/async-boundary";
+import { MakePaymentCardSkeleton } from "@/components/skeletons";
 import { firstName, formatDay, formatMoney } from "@/lib/format";
 import { useStartCheckout } from "@/modules/payments/checkout";
 import {
@@ -11,7 +15,7 @@ import {
   MARKETING_URL,
   relationshipLabel,
 } from "@/modules/plans/plans.utils";
-import { usePlans } from "@/modules/plans/query-options";
+import { useSuspensePlans } from "@/modules/plans/query-options";
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -114,20 +118,31 @@ function Checkout({ plan }: { plan: Plan }) {
 }
 
 export function MakePaymentView() {
-  const plansQ = usePlans();
+  return (
+    <AsyncBoundary
+      loadingFallback={
+        <Shell>
+          <MakePaymentCardSkeleton />
+        </Shell>
+      }
+      errorFallback={({ error, resetErrorBoundary }) => (
+        <Shell>
+          <ComponentErrorState
+            title="Couldn't load your plans"
+            error={error}
+            onRetry={resetErrorBoundary}
+          />
+        </Shell>
+      )}
+    >
+      <MakePayment />
+    </AsyncBoundary>
+  );
+}
+
+function MakePayment() {
+  const { data: plans } = useSuspensePlans();
   const { plan: planId } = useSearch({ from: "/app/payments/new" });
-
-  if (plansQ.isPending) return <MakePaymentSkeleton />;
-  if (plansQ.isError)
-    return (
-      <Shell>
-        <p role="alert" className="text-status-cancelled">
-          {plansQ.error.message}
-        </p>
-      </Shell>
-    );
-
-  const plans = plansQ.data;
   const plan = planId ? plans.find((p) => p._id === planId) : undefined;
 
   if (plan && canPayNow(plan))

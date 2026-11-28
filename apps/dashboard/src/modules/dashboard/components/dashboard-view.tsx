@@ -1,5 +1,5 @@
 import type { Payment, Plan } from "@journeyhome/schemas";
-import { Button, buttonVariants } from "@journeyhome/ui/components/button";
+import { buttonVariants } from "@journeyhome/ui/components/button";
 import { cn } from "@journeyhome/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { AlertCircle, Bell, Plus } from "lucide-react";
@@ -8,6 +8,7 @@ import {
   AsyncBoundary,
   PlansCardsSkeleton,
   RecentPaymentsSkeleton,
+  SummaryCardsSkeleton,
 } from "@/components/async-boundary";
 import { PAYMENT_TEXT, StatusPill } from "@/components/status-pill";
 import {
@@ -22,11 +23,11 @@ import {
   initials,
 } from "@/lib/format";
 import { useSessionUser } from "@/modules/auth/query-options";
-import { usePayments } from "@/modules/payments/query-options";
+import { useSuspensePayments } from "@/modules/payments/query-options";
 import { canPayNow, isDue, LIVE } from "@/modules/plans/plans.utils";
 import {
-  usePlans,
-  usePlansDashboardSummary,
+  useSuspensePlans,
+  useSuspensePlansDashboardSummary,
 } from "@/modules/plans/query-options";
 
 const MARKETING_URL = env.VITE_MARKETING_URL;
@@ -210,20 +211,18 @@ function RecentPayments({
   );
 }
 
-export function DashboardView() {
-  const user = useSessionUser();
-  const plansQ = usePlans();
-  const paymentsQ = usePayments();
-  const summaryQ = usePlansDashboardSummary();
-  const now = new Date();
-
-  const plans = (plansQ.data ?? []).filter((p) => !HIDDEN.has(p.status));
-  const recentPlans = [...plans]
-    .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))
-    .slice(0, 4);
-
-  const payments = paymentsQ.data ?? [];
+/** Plans and payments as the dashboard reads them. */
+function useDashboardData() {
+  const { data: allPlans } = useSuspensePlans();
+  const { data: payments } = useSuspensePayments();
+  const plans = allPlans.filter((p) => !HIDDEN.has(p.status));
   const live = plans.filter((p) => LIVE.has(p.status));
+  return { allPlans, plans, live, payments };
+}
+
+function Summary() {
+  const { plans, live, payments } = useDashboardData();
+  const { data: summary } = useSuspensePlansDashboardSummary();
   const nextPlan = [...live]
     .filter((p) => Boolean(p.nextPaymentDate))
     .sort(
@@ -236,8 +235,112 @@ export function DashboardView() {
   const firstSuccess = successful
     .map((p) => p.processedAt ?? p.createdAt)
     .sort()[0];
+
+  return (
+    <section
+      aria-label="Summary"
+      className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+    >
+      <SummaryCard
+        label="Total contributed"
+        sub={
+          summary?.paymentCount !== undefined
+            ? `${summary.paymentCount} payment${summary.paymentCount === 1 ? "" : "s"} this month`
+            : successful.length
+              ? `${successful.length} payment${successful.length === 1 ? "" : "s"} since ${formatMonthYear(firstSuccess)}`
+              : "No payments yet"
+        }
+      >
+        {formatMoney(
+          summary?.totalContributed ??
+            plans.reduce((n, p) => n + p.totalContributedAmount, 0),
+          currency,
+        )}
+      </SummaryCard>
+      <SummaryCard
+        label="Active plans"
+        sub={
+          live.map((p) => firstName(p.coveredPerson.fullName)).join(" · ") ||
+          "No active plans yet"
+        }
+      >
+        {summary?.activePlans ?? live.length}
+      </SummaryCard>
+      <SummaryCard
+        label="Next payment"
+        sub={
+          nextPlan?.nextPaymentDate
+            ? `${firstName(nextPlan.coveredPerson.fullName)}'s plan · ${isDue(nextPlan) ? (daysUntil(nextPlan.nextPaymentDate) < 0 ? "overdue" : "due today") : `due ${formatDay(nextPlan.nextPaymentDate)}`}`
+            : "Nothing due"
+        }
+        subClass={
+          nextPlan && isDue(nextPlan) ? "font-semibold text-link" : undefined
+        }
+      >
+        {nextPlan ? formatMoney(nextPlan.amount, nextPlan.currency) : "—"}
+      </SummaryCard>
+    </section>
+  );
+}
+
+function YourPlans() {
+  const { plans } = useDashboardData();
+  const recentPlans = [...plans]
+    .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))
+    .slice(0, 4);
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {recentPlans.map((p) => (
+        <PlanCard key={p._id} plan={p} />
+      ))}
+      <Link
+        to="/app/plans"
+        search={{ new: "1" }}
+        className="flex min-h-[270px] flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-foreground/30 p-6 text-center transition-colors hover:border-foreground/60"
+      >
+        <span className="grid size-[52px] place-items-center rounded-full bg-sand">
+          <Plus className="size-5" />
+        </span>
+        <span className="font-serif text-xl">
+          {plans.length ? "Plan for someone else" : "Start your first plan"}
+        </span>
+        <span className="max-w-[220px] text-[13px] leading-relaxed text-muted-foreground">
+          Parents, grandparents, uncles, aunts — one plan per person, all in one
+          account.
+        </span>
+      </Link>
+    </div>
+  );
+}
+
+function RecentPaymentsPanel() {
+  const { allPlans, live, payments } = useDashboardData();
   const dueNow = live.find(isDue);
-  const summary = summaryQ.data;
+  return (
+    <>
+      <RecentPayments payments={payments} plans={allPlans} />
+      {dueNow && (
+        <div className="mt-2 flex items-start gap-3 rounded-2xl bg-cream px-4 py-3.5 text-[13px] leading-relaxed text-status-due">
+          <AlertCircle className="mt-0.5 size-4 shrink-0" />
+          <div>
+            {firstName(dueNow.coveredPerson.fullName)}&rsquo;s{" "}
+            {formatMoney(dueNow.amount, dueNow.currency)} contribution is{" "}
+            {(dueNow.nextPaymentDate &&
+              daysUntil(dueNow.nextPaymentDate) < 0) ||
+            dueNow.status === "Overdue"
+              ? "overdue"
+              : "due today"}
+            .
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function DashboardView() {
+  const user = useSessionUser();
+  const now = new Date();
 
   return (
     <main className="flex flex-1 flex-col gap-8">
@@ -279,73 +382,12 @@ export function DashboardView() {
         </div>
       </header>
 
-      {(plansQ.isError || paymentsQ.isError) && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-4 rounded-2xl bg-status-cancelled-bg px-5 py-4 text-sm text-status-cancelled"
-        >
-          <span>
-            We couldn&rsquo;t load all your information.{" "}
-            {(plansQ.error ?? paymentsQ.error)?.message}
-          </span>
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            className="h-auto p-0 font-bold underline text-status-cancelled hover:text-status-cancelled"
-            onClick={() => {
-              void plansQ.refetch();
-              void paymentsQ.refetch();
-            }}
-          >
-            Try again
-          </Button>
-        </div>
-      )}
-
-      <section
-        aria-label="Summary"
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+      <AsyncBoundary
+        errorTitle="Couldn't load your summary"
+        loadingFallback={<SummaryCardsSkeleton />}
       >
-        <SummaryCard
-          label="Total contributed"
-          sub={
-            summary?.paymentCount !== undefined
-              ? `${summary.paymentCount} payment${summary.paymentCount === 1 ? "" : "s"} this month`
-              : successful.length
-                ? `${successful.length} payment${successful.length === 1 ? "" : "s"} since ${formatMonthYear(firstSuccess)}`
-                : "No payments yet"
-          }
-        >
-          {formatMoney(
-            summary?.totalContributed ??
-              plans.reduce((n, p) => n + p.totalContributedAmount, 0),
-            currency,
-          )}
-        </SummaryCard>
-        <SummaryCard
-          label="Active plans"
-          sub={
-            live.map((p) => firstName(p.coveredPerson.fullName)).join(" · ") ||
-            "No active plans yet"
-          }
-        >
-          {summary?.activePlans ?? live.length}
-        </SummaryCard>
-        <SummaryCard
-          label="Next payment"
-          sub={
-            nextPlan?.nextPaymentDate
-              ? `${firstName(nextPlan.coveredPerson.fullName)}'s plan · ${isDue(nextPlan) ? (daysUntil(nextPlan.nextPaymentDate) < 0 ? "overdue" : "due today") : `due ${formatDay(nextPlan.nextPaymentDate)}`}`
-              : "Nothing due"
-          }
-          subClass={
-            nextPlan && isDue(nextPlan) ? "font-semibold text-link" : undefined
-          }
-        >
-          {nextPlan ? formatMoney(nextPlan.amount, nextPlan.currency) : "—"}
-        </SummaryCard>
-      </section>
+        <Summary />
+      </AsyncBoundary>
 
       <div className="grid items-start gap-8 md:gap-12 xl:grid-cols-[1.15fr_1fr]">
         <section aria-label="Your plans" className="flex flex-col gap-4">
@@ -359,35 +401,10 @@ export function DashboardView() {
             </Link>
           </div>
           <AsyncBoundary
-            isLoading={plansQ.isPending}
-            isError={plansQ.isError}
-            error={plansQ.error}
-            onReset={() => void plansQ.refetch()}
-            loadingFallback={<PlansCardsSkeleton count={2} />}
+            errorTitle="Couldn't load your plans"
+            loadingFallback={<PlansCardsSkeleton />}
           >
-            <div className="grid gap-4 sm:grid-cols-2">
-              {recentPlans.map((p) => (
-                <PlanCard key={p._id} plan={p} />
-              ))}
-              <Link
-                to="/app/plans"
-                search={{ new: "1" }}
-                className="flex min-h-[270px] flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-foreground/30 p-6 text-center transition-colors hover:border-foreground/60"
-              >
-                <span className="grid size-[52px] place-items-center rounded-full bg-sand">
-                  <Plus className="size-5" />
-                </span>
-                <span className="font-serif text-xl">
-                  {plans.length
-                    ? "Plan for someone else"
-                    : "Start your first plan"}
-                </span>
-                <span className="max-w-[220px] text-[13px] leading-relaxed text-muted-foreground">
-                  Parents, grandparents, uncles, aunts — one plan per person,
-                  all in one account.
-                </span>
-              </Link>
-            </div>
+            <YourPlans />
           </AsyncBoundary>
         </section>
 
@@ -407,29 +424,11 @@ export function DashboardView() {
             </Link>
           </div>
           <AsyncBoundary
-            isLoading={paymentsQ.isPending}
-            isError={paymentsQ.isError}
-            error={paymentsQ.error}
-            onReset={() => void paymentsQ.refetch()}
+            errorTitle="Couldn't load your payments"
             loadingFallback={<RecentPaymentsSkeleton />}
           >
-            <RecentPayments payments={payments} plans={plansQ.data ?? []} />
+            <RecentPaymentsPanel />
           </AsyncBoundary>
-          {dueNow && (
-            <div className="mt-2 flex items-start gap-3 rounded-2xl bg-cream px-4 py-3.5 text-[13px] leading-relaxed text-status-due">
-              <AlertCircle className="mt-0.5 size-4 shrink-0" />
-              <div>
-                {firstName(dueNow.coveredPerson.fullName)}&rsquo;s{" "}
-                {formatMoney(dueNow.amount, dueNow.currency)} contribution is{" "}
-                {(dueNow.nextPaymentDate &&
-                  daysUntil(dueNow.nextPaymentDate) < 0) ||
-                dueNow.status === "Overdue"
-                  ? "overdue"
-                  : "due today"}
-                .
-              </div>
-            </div>
-          )}
           <div className="mt-3 text-center text-xs">
             <a
               href={`${MARKETING_URL}/terms`}

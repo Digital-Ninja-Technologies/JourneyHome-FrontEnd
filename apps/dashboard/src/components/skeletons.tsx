@@ -83,123 +83,157 @@ export function TableSkeleton({
 /*                               Plans Skeletons                              */
 /* -------------------------------------------------------------------------- */
 
-export function PlansCardsSkeleton({ count = 2 }: { count?: number }) {
+/**
+ * The dashboard's "Your plans" grid: one `PlanCard` and the dashed card for
+ * starting another plan.
+ */
+export function PlansCardsSkeleton() {
   return (
     <div
       role="status"
       aria-label="Loading plans..."
       className="grid gap-4 sm:grid-cols-2"
     >
-      {Array.from({ length: count }).map((_, i) => (
-        <div
-          key={i}
-          className="flex flex-col justify-between gap-4 rounded-3xl border border-border bg-white p-6 shadow-sm"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex flex-col gap-1.5">
-              <Skeleton className="h-6 w-36 rounded-lg" />
-              <Skeleton className="h-4 w-24 rounded-md" />
-            </div>
-            <Skeleton className="h-6 w-20 rounded-full" />
-          </div>
-
-          <div className="flex flex-col gap-2 rounded-2xl bg-canvas p-4">
-            <div className="flex justify-between">
-              <Skeleton className="h-4 w-28 rounded-md" />
-              <Skeleton className="h-4 w-16 rounded-md" />
-            </div>
-            <Skeleton className="h-2.5 w-full rounded-full" />
-            <div className="flex justify-between pt-1">
-              <Skeleton className="h-3.5 w-24 rounded" />
-              <Skeleton className="h-3.5 w-20 rounded" />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-3 pt-2">
-            <Skeleton className="h-10 w-28 rounded-xl" />
-            <Skeleton className="h-10 w-28 rounded-xl" />
-          </div>
+      <div className="flex flex-col gap-4 rounded-3xl border border-border bg-white p-5">
+        <div className="flex flex-col gap-2 py-0.5">
+          <Skeleton className="h-6 w-44 rounded-lg" />
+          <Skeleton className="h-3.5 w-28 rounded" />
         </div>
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-6 w-20 rounded-full" />
+          <Skeleton className="h-3 w-16 rounded" />
+        </div>
+        <Skeleton className="my-1 h-8 w-32 rounded-lg" />
+        <div className="flex justify-between">
+          <Skeleton className="h-3 w-20 rounded" />
+          <Skeleton className="h-3 w-16 rounded" />
+        </div>
+        <Skeleton className="h-10 w-full rounded-full" />
+      </div>
+      <div className="flex min-h-[270px] flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-foreground/30 p-6">
+        <Skeleton className="size-[52px] rounded-full" />
+        <Skeleton className="h-6 w-40 rounded-lg" />
+        <Skeleton className="h-3 w-48 rounded" />
+        <Skeleton className="h-3 w-36 rounded" />
+      </div>
+    </div>
+  );
+}
+
+/** One full-width plan section on the My plans page. */
+export function PlanSectionsSkeleton({ count = 1 }: { count?: number }) {
+  return (
+    <div role="status" aria-label="Loading plans..." className="contents">
+      {Array.from({ length: count }, (_, i) => `plan-${i}`).map((key) => (
+        <section
+          key={key}
+          className="flex flex-col gap-6 rounded-[32px] border border-border bg-white p-8"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-9 w-56 rounded-lg" />
+                <Skeleton className="h-6 w-20 rounded-full" />
+              </div>
+              <Skeleton className="h-4 w-72 max-w-full rounded" />
+            </div>
+            <Skeleton className="h-10 w-28 rounded-full" />
+          </div>
+          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+            {["a", "b", "c", "d"].map((k) => (
+              <div key={k} className="flex flex-col gap-2">
+                <Skeleton className="h-3 w-28 rounded" />
+                <Skeleton className="h-8 w-28 rounded-lg" />
+              </div>
+            ))}
+          </div>
+        </section>
       ))}
     </div>
   );
 }
 
+/** Plan detail: header, the dark figures band, "Who this plan is for", history. */
 export function PlanDetailSkeleton() {
   return (
     <main
       role="status"
-      aria-label="Loading plan details..."
-      className="flex flex-1 flex-col gap-6 max-w-4xl"
+      aria-label="Loading plan..."
+      className="flex max-w-4xl flex-1 flex-col gap-6"
     >
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-4 w-32 rounded-md" />
-          <div className="flex items-center gap-3">
-            <Skeleton className="h-9 w-48 rounded-xl" />
-            <Skeleton className="h-6 w-20 rounded-full" />
-          </div>
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center gap-1 text-sm text-muted-foreground">
+          Dashboard / My plans / <Skeleton className="h-3.5 w-28 rounded" />
         </div>
-        <div className="flex gap-3">
-          <Skeleton className="h-11 w-32 rounded-xl" />
-          <Skeleton className="h-11 w-36 rounded-xl" />
+        <div className="flex items-center gap-3">
+          <Skeleton className="my-1.5 h-12 w-80 max-w-full rounded-xl" />
+          <Skeleton className="h-6 w-20 rounded-full" />
         </div>
       </div>
-
-      <div className="grid gap-6 md:grid-cols-3">
-        <div className="flex flex-col gap-4 rounded-3xl bg-white p-6 md:col-span-2">
-          <Skeleton className="h-6 w-36 rounded-lg" />
-          <div className="grid gap-4 sm:grid-cols-2 pt-2">
-            <div className="flex flex-col gap-1.5">
-              <Skeleton className="h-3.5 w-20 rounded" />
-              <Skeleton className="h-5 w-32 rounded-md" />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Skeleton className="h-3.5 w-20 rounded" />
-              <Skeleton className="h-5 w-28 rounded-md" />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Skeleton className="h-3.5 w-24 rounded" />
-              <Skeleton className="h-5 w-36 rounded-md" />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Skeleton className="h-3.5 w-20 rounded" />
-              <Skeleton className="h-5 w-24 rounded-md" />
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-4 rounded-3xl bg-foreground p-6 text-canvas">
-          <Skeleton className="h-6 w-28 rounded-lg bg-canvas/20" />
-          <div className="flex flex-col gap-3 pt-2">
-            <Skeleton className="h-4 w-full rounded-md bg-canvas/15" />
-            <Skeleton className="h-4 w-3/4 rounded-md bg-canvas/15" />
-            <Skeleton className="mt-2 h-11 w-full rounded-xl bg-canvas/20" />
-          </div>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-4 rounded-3xl bg-white p-6">
-        <div className="flex items-center justify-between">
-          <Skeleton className="h-6 w-36 rounded-lg" />
-          <Skeleton className="h-4 w-20 rounded-md" />
-        </div>
-        <div className="flex flex-col gap-3 pt-2">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div
-              key={i}
-              className="flex items-center justify-between border-b border-border/60 pb-3"
-            >
-              <div className="flex flex-col gap-1">
-                <Skeleton className="h-4 w-32 rounded-md" />
-                <Skeleton className="h-3.5 w-24 rounded" />
-              </div>
-              <Skeleton className="h-5 w-20 rounded-md" />
+      <section className="flex flex-col gap-5 rounded-[28px] bg-foreground p-8">
+        <div className="grid gap-6 sm:grid-cols-4">
+          {["a", "b", "c", "d"].map((k) => (
+            <div key={k} className="flex flex-col gap-2">
+              <Skeleton className="h-3 w-28 rounded bg-canvas/15" />
+              <Skeleton className="h-8 w-28 rounded-lg bg-canvas/15" />
             </div>
           ))}
         </div>
-      </div>
+        <Skeleton className="h-3 w-96 max-w-full rounded bg-canvas/10" />
+      </section>
+      <section className="flex flex-col gap-6 rounded-[28px] bg-white p-8">
+        <h2 className="font-serif text-[28px] font-normal">
+          Who this plan is for
+        </h2>
+        <div className="grid gap-6 sm:grid-cols-3">
+          {[
+            "Full name",
+            "Relationship",
+            "Date of birth",
+            "Gender",
+            "Phone number",
+            "Started",
+            "Home address",
+          ].map((label) => (
+            <div key={label}>
+              <div className="text-xs font-semibold uppercase tracking-[2px] text-muted-foreground">
+                {label}
+              </div>
+              <Skeleton className="mt-2 h-4 w-32 rounded" />
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="flex flex-col gap-1 rounded-[28px] bg-white p-8">
+        <h2 className="mb-2 font-serif text-[28px] font-normal">
+          Payment history
+        </h2>
+        <RecentPaymentsSkeleton rows={2} />
+      </section>
     </main>
+  );
+}
+
+/** The row of figure cards at the top of the dashboard and payments pages. */
+export function SummaryCardsSkeleton({ count = 3 }: { count?: number }) {
+  return (
+    <div
+      role="status"
+      aria-label="Loading summary..."
+      className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+    >
+      {Array.from({ length: count }).map((_, i) => (
+        <div
+          // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton
+          key={i}
+          className="flex flex-col gap-2 rounded-[20px] bg-white p-6 shadow-sm"
+        >
+          <Skeleton className="h-3.5 w-28 rounded" />
+          <Skeleton className="h-9 w-36 rounded-lg" />
+          <Skeleton className="h-3.5 w-24 rounded" />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -207,28 +241,26 @@ export function PlanDetailSkeleton() {
 /*                              Payments Skeletons                            */
 /* -------------------------------------------------------------------------- */
 
-export function RecentPaymentsSkeleton() {
+/** Payment rows: description and date on the left, amount and status on the right. */
+export function RecentPaymentsSkeleton({ rows = 3 }: { rows?: number }) {
   return (
     <div
       role="status"
-      aria-label="Loading recent payments..."
-      className="flex flex-col gap-3 pt-2"
+      aria-label="Loading payments..."
+      className="flex flex-col"
     >
-      {Array.from({ length: 3 }).map((_, i) => (
+      {Array.from({ length: rows }, (_, i) => `pay-${i}`).map((key) => (
         <div
-          key={i}
-          className="flex items-center justify-between rounded-2xl bg-canvas/60 p-3.5"
+          key={key}
+          className="flex items-center justify-between border-b border-border py-3.5 last:border-0"
         >
-          <div className="flex items-center gap-3">
-            <Skeleton className="size-9 rounded-full" />
-            <div className="flex flex-col gap-1">
-              <Skeleton className="h-4 w-28 rounded-md" />
-              <Skeleton className="h-3 w-20 rounded" />
-            </div>
+          <div className="flex flex-col gap-1.5">
+            <Skeleton className="h-3.5 w-40 rounded" />
+            <Skeleton className="h-3 w-32 rounded" />
           </div>
-          <div className="flex flex-col items-end gap-1">
-            <Skeleton className="h-4 w-16 rounded-md" />
-            <Skeleton className="h-4 w-14 rounded-full" />
+          <div className="flex flex-col items-end gap-1.5">
+            <Skeleton className="h-3.5 w-16 rounded" />
+            <Skeleton className="h-3 w-14 rounded" />
           </div>
         </div>
       ))}
@@ -303,6 +335,21 @@ export function PaymentsViewSkeleton() {
         <PaymentRowsSkeleton count={5} />
       </div>
     </main>
+  );
+}
+
+/** The checkout card under "Make a payment" (the page header renders as-is). */
+export function MakePaymentCardSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-label="Loading your plans..."
+      className="flex flex-col gap-3 rounded-[24px] border border-border bg-white p-6"
+    >
+      <Skeleton className="h-6 w-40 rounded-lg" />
+      <Skeleton className="h-3.5 w-full rounded" />
+      <Skeleton className="h-3.5 w-2/3 rounded" />
+    </div>
   );
 }
 
@@ -463,30 +510,29 @@ export function ServiceDocumentsSkeleton() {
 /*                         Notifications & Profile Skeletons                  */
 /* -------------------------------------------------------------------------- */
 
-export function NotificationsListSkeleton({ count = 4 }: { count?: number }) {
+/** One white card of notification rows: unread dot, icon tile, title, message, time. */
+export function NotificationsListSkeleton({ count = 3 }: { count?: number }) {
   return (
-    <div
+    <ul
       role="status"
       aria-label="Loading notifications..."
-      className="flex flex-col gap-3"
+      className="rounded-3xl bg-white px-7 py-2"
     >
-      {Array.from({ length: count }).map((_, i) => (
-        <div
-          key={i}
-          className="flex items-start gap-4 rounded-3xl border border-border bg-white p-5 shadow-sm"
+      {Array.from({ length: count }, (_, i) => `note-${i}`).map((key) => (
+        <li
+          key={key}
+          className="flex items-start gap-4 border-b border-border py-5 last:border-0"
         >
-          <Skeleton className="size-10 rounded-full shrink-0" />
-          <div className="flex flex-1 flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <Skeleton className="h-4 w-40 rounded-md" />
-              <Skeleton className="h-3 w-16 rounded" />
-            </div>
-            <Skeleton className="h-3.5 w-full rounded" />
-            <Skeleton className="h-3.5 w-2/3 rounded" />
+          <span className="mt-5 size-2 shrink-0" />
+          <Skeleton className="size-10 shrink-0 rounded-xl" />
+          <div className="flex flex-1 flex-col gap-2 pt-0.5">
+            <Skeleton className="h-4 w-44 rounded" />
+            <Skeleton className="h-3.5 w-64 max-w-full rounded" />
+            <Skeleton className="h-3 w-24 rounded" />
           </div>
-        </div>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -591,7 +637,7 @@ export function DashboardSkeleton() {
           <Skeleton className="h-8 w-36 rounded-lg" />
           <Skeleton className="h-4 w-24 rounded-md" />
         </div>
-        <PlansCardsSkeleton count={2} />
+        <PlansCardsSkeleton />
       </div>
 
       {/* Recent Payments Section */}

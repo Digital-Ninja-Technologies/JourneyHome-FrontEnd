@@ -3,7 +3,10 @@ import { Button, buttonVariants } from "@journeyhome/ui/components/button";
 import { cn } from "@journeyhome/ui/lib/utils";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
-import { AsyncBoundary, PlansCardsSkeleton } from "@/components/async-boundary";
+import {
+  AsyncBoundary,
+  PlanSectionsSkeleton,
+} from "@/components/async-boundary";
 import { NoticeBanner } from "@/components/notice-banner";
 import { StatusPill } from "@/components/status-pill";
 import { formatMoney } from "@/lib/format";
@@ -16,7 +19,7 @@ import {
   relationshipLabel,
   startedLabel,
 } from "@/modules/plans/plans.utils";
-import { usePlans } from "@/modules/plans/query-options";
+import { useSuspensePlans } from "@/modules/plans/query-options";
 import { useServiceRequests } from "@/modules/service-requests/query-options";
 import {
   activeRequestFor,
@@ -202,19 +205,23 @@ function PlanSection({ plan }: { plan: Plan }) {
   );
 }
 
+/** Running plans first, then newest first. */
+function PlanList() {
+  const { data } = useSuspensePlans();
+  const plans = [...data].sort(
+    (a, b) =>
+      Number(FINISHED.has(a.status)) - Number(FINISHED.has(b.status)) ||
+      +new Date(b.createdAt) - +new Date(a.createdAt),
+  );
+  return plans.map((p) => <PlanSection key={p._id} plan={p} />);
+}
+
 export function PlansView() {
-  const plansQ = usePlans();
   const navigate = useNavigate({ from: "/app/plans/" });
   const search = useSearch({ from: "/app/plans/" });
   const open = search.new === "1";
   const setOpen = (o: boolean) =>
     navigate({ search: o ? { new: "1" } : {}, replace: true });
-
-  const plans = [...(plansQ.data ?? [])].sort(
-    (a, b) =>
-      Number(FINISHED.has(a.status)) - Number(FINISHED.has(b.status)) ||
-      +new Date(b.createdAt) - +new Date(a.createdAt),
-  );
 
   return (
     <main className="flex flex-1 flex-col gap-6">
@@ -240,15 +247,10 @@ export function PlansView() {
       </header>
 
       <AsyncBoundary
-        isLoading={plansQ.isPending}
-        isError={plansQ.isError}
-        error={plansQ.error}
-        onReset={() => void plansQ.refetch()}
-        loadingFallback={<PlansCardsSkeleton count={2} />}
+        errorTitle="Couldn't load your plans"
+        loadingFallback={<PlanSectionsSkeleton />}
       >
-        {plans.map((p) => (
-          <PlanSection key={p._id} plan={p} />
-        ))}
+        <PlanList />
       </AsyncBoundary>
 
       <button
