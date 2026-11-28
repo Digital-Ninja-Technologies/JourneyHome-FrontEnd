@@ -37,8 +37,8 @@ export function ServiceDetailsFields({ control }: FieldsProps) {
         <FormCombobox
           control={control}
           name="state"
-          label="State"
-          placeholder="Select state"
+          label="Burial state"
+          placeholder="Select burial state"
           searchPlaceholder="Search states…"
           options={NIGERIAN_STATES}
         />

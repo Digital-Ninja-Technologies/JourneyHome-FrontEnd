@@ -29,8 +29,11 @@ export function monthRange(d = new Date()) {
 }
 
 export const PERIOD_PRESETS = [
+  { value: "this_week", label: "This week" },
+  { value: "last_week", label: "Last week" },
   { value: "this_month", label: "This month" },
   { value: "last_month", label: "Last month" },
+  { value: "last_14", label: "Last 14 days" },
   { value: "last_30", label: "Last 30 days" },
   { value: "last_90", label: "Last 90 days" },
   { value: "this_year", label: "This year" },
@@ -45,7 +48,19 @@ export function presetRange(
   const y = now.getFullYear();
   const m = now.getMonth();
   const daysBack = (n: number) => new Date(y, m, now.getDate() - (n - 1));
+  // Weeks run Monday to Sunday.
+  const monday = now.getDate() - ((now.getDay() + 6) % 7);
   switch (preset) {
+    case "this_week":
+      return {
+        from: toDay(new Date(y, m, monday)),
+        to: toDay(new Date(y, m, monday + 6)),
+      };
+    case "last_week":
+      return {
+        from: toDay(new Date(y, m, monday - 7)),
+        to: toDay(new Date(y, m, monday - 1)),
+      };
     case "this_month":
       return {
         from: toDay(new Date(y, m, 1)),
@@ -56,6 +71,8 @@ export function presetRange(
         from: toDay(new Date(y, m - 1, 1)),
         to: toDay(new Date(y, m, 0)),
       };
+    case "last_14":
+      return { from: toDay(daysBack(14)), to: toDay(now) };
     case "last_30":
       return { from: toDay(daysBack(30)), to: toDay(now) };
     case "last_90":

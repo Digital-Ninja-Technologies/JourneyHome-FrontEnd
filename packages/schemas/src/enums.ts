@@ -40,6 +40,7 @@ export type ServiceRequestStatus = z.infer<typeof ServiceRequestStatusEnum>;
 
 export const DocumentTypeEnum = z.enum([
   "Death_Certificate",
+  "Poster",
   "Valid_Identification",
   "Other_Proof",
 ]);

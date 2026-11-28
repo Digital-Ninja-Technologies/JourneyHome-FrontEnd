@@ -12,6 +12,7 @@ export const REQUEST_STATUS_OPTIONS = statusOptions(REQUEST_STATUS);
 
 export const DOCUMENT_LABEL: Record<DocumentType, string> = {
   Death_Certificate: "Death certificate",
+  Poster: "Burial poster",
   Valid_Identification: "Valid ID of the deceased",
   Other_Proof: "Other proof",
 };

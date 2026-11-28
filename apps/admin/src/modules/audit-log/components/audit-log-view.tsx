@@ -84,7 +84,8 @@ export function AuditLogView() {
           >
             <DataTableFilter
               label="Period"
-              allLabel={search.from || search.to ? "Custom" : "All time"}
+              allLabel="All time"
+              unmatchedLabel={search.from || search.to ? "Custom" : undefined}
               value={preset}
               options={PERIOD_PRESETS}
               onChange={(p) =>
